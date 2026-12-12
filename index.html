@@ -3851,7 +3851,7 @@
           ensure(h);
           lines.forEach(function (ln, i) { txt(ln, colName, y + 36 + i * 40, { size: 27 }); });
           txt(String(it.qty), colQty, y + 36, { size: 27, align: "center", dir: "ltr" });
-          txt(formatStarsAmount(it.total) + " ⭐", colPrice, y + 36, { size: 27, align: "center", dir: "ltr" });
+          txt(amtStr(it.total, order), colPrice, y + 36, { size: 27, align: "center", dir: "ltr" });
           y += h;
           ctx.fillStyle = "#e5e7eb"; ctx.fillRect(M, y - 4, W - 2 * M, 2);
         });
@@ -3864,10 +3864,10 @@
           txt(value, M + 10, y + 30, { weight: o.bold ? "900" : "700", size: o.big ? 34 : 28, align: "left", dir: "ltr", color: o.color });
           y += o.big ? 62 : 50;
         }
-        totalRow("المجموع الفرعي:", formatStarsAmount(m.subtotal) + " ⭐");
-        totalRow("الخصم" + (order.couponCode ? " (كود " + order.couponCode + ")" : "") + ":", formatStarsAmount(m.discount) + " ⭐", { color: "#047857" });
+        totalRow("المجموع الفرعي:", amtStr(m.subtotal, order));
+        totalRow("الخصم" + (order.couponCode ? " (كود " + order.couponCode + ")" : "") + ":", amtStr(m.discount, order), { color: "#047857" });
         ctx.fillStyle = "#d1d5db"; ctx.fillRect(M, y - 6, W - 2 * M, 3); y += 8;
-        totalRow("الإجمالي النهائي:", formatStarsAmount(m.finalTotal) + " ⭐", { bold: true, big: true, color: invDesign.accent });
+        totalRow("الإجمالي النهائي:", amtStr(m.finalTotal, order), { bold: true, big: true, color: invDesign.accent });
 
         section("معلومات الدفع");
         row("طريقة الدفع", "Telegram Stars");
@@ -3983,7 +3983,7 @@
         const m = invoiceModel(order);
         const invDesign = getInvoiceDesign();
         const rows = m.items.map(function (it) {
-          return "<tr><td>" + escapeHtml(it.name) + "</td><td>" + it.qty + "</td><td>" + formatStarsAmount(it.total) + " ⭐</td></tr>";
+          return "<tr><td>" + escapeHtml(it.name) + "</td><td>" + it.qty + "</td><td>" + amtStr(it.total, order) + "</td></tr>";
         }).join("");
         const html =
           '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة ' + escapeHtml(order.invoiceId || "") + "</title>" +
@@ -3998,9 +3998,9 @@
           '<div class="t">معلومات العميل</div>' +
           "<div>• الاسم: " + escapeHtml(order.buyerName || "") + "</div><div>• Telegram ID: " + escapeHtml(order.buyerTelegramId || "") + "</div><div>• البريد: " + escapeHtml(order.buyerEmail || "") + "</div>" +
           '<div class="t">تفاصيل الطلب</div><table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-          '<div class="tot"><span>المجموع الفرعي:</span><b>' + formatStarsAmount(m.subtotal) + " ⭐</b></div>" +
-          '<div class="tot"><span>الخصم' + (order.couponCode ? " (كود " + escapeHtml(order.couponCode) + ")" : "") + ':</span><b>' + formatStarsAmount(m.discount) + " ⭐</b></div>" +
-          '<div class="tot fin"><span>الإجمالي النهائي:</span><span>' + formatStarsAmount(m.finalTotal) + " ⭐</span></div>" +
+          '<div class="tot"><span>المجموع الفرعي:</span><b>' + amtStr(m.subtotal, order) + "</b></div>" +
+          '<div class="tot"><span>الخصم' + (order.couponCode ? " (كود " + escapeHtml(order.couponCode) + ")" : "") + ':</span><b>' + amtStr(m.discount, order) + "</b></div>" +
+          '<div class="tot fin"><span>الإجمالي النهائي:</span><span>' + amtStr(m.finalTotal, order) + "</span></div>" +
           '<div class="t">معلومات الدفع</div><div>• طريقة الدفع: Telegram Stars</div><div>• حالة الدفع: ' + escapeHtml(order.paymentStatus || "ناجح") + "</div><div>• رقم العملية: " + escapeHtml(order.transactionId || order.id || "") + "</div>" +
           '<p class="c" style="margin-top:18px"><b>' + escapeHtml(invDesign.footer) + '</b><br>' + escapeHtml(invDesign.brand) + ' — متجرك داخل تيليجرام</p>' +
           (invDesign.showChannel ? '<p class="c"><b>قناة المتجر:</b><br><span dir="ltr">' + escapeHtml(STORE_CHANNEL_URL) + "</span></p>" : "") +
@@ -4114,7 +4114,7 @@
               "<tr>" +
               "<td>" + escapeHtml((it.name || "منتج") + planSuffix(it)) + "</td>" +
               "<td>" + qty + "</td>" +
-              "<td>" + formatStarsAmount(lineTotal) + " ⭐</td>" +
+              "<td>" + amtStr(lineTotal, order) + "</td>" +
               "</tr>"
             );
           })
@@ -4144,9 +4144,9 @@
           "<thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th></tr></thead>" +
           "<tbody>" + tableRows + "</tbody>" +
           "</table>" +
-          '<div style="display:flex;justify-content:space-between;"><span>المجموع الفرعي:</span><strong>' + formatStarsAmount(subtotal) + " ⭐</strong></div>" +
-          '<div style="display:flex;justify-content:space-between;color:#6ee7b7;"><span>الخصم' + (order.couponCode ? " (كود " + escapeHtml(order.couponCode) + ")" : "") + ':</span><strong>' + formatStarsAmount(discountAmt) + " ⭐</strong></div>" +
-          '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:900;border-top:1px solid rgba(255,255,255,0.14);padding-top:6px;"><span>الإجمالي النهائي:</span><span style="color:var(--star-gold);">' + formatStarsAmount(finalTotal) + " ⭐</span></div>" +
+          '<div style="display:flex;justify-content:space-between;"><span>المجموع الفرعي:</span><strong>' + amtStr(subtotal, order) + "</strong></div>" +
+          '<div style="display:flex;justify-content:space-between;color:#6ee7b7;"><span>الخصم' + (order.couponCode ? " (كود " + escapeHtml(order.couponCode) + ")" : "") + ':</span><strong>' + amtStr(discountAmt, order) + "</strong></div>" +
+          '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:900;border-top:1px solid rgba(255,255,255,0.14);padding-top:6px;"><span>الإجمالي النهائي:</span><span style="color:var(--star-gold);">' + amtStr(finalTotal, order) + "</span></div>" +
           '<div class="invoice-section-title">معلومات الدفع</div>' +
           "<div>• طريقة الدفع: <strong>Telegram Stars</strong></div>" +
           "<div>• حالة الدفع: <strong>" + escapeHtml(order.paymentStatus || "ناجح") + "</strong></div>" +
@@ -5265,6 +5265,14 @@
             const finalStars = Math.max(0, subtotal - discountAmount);
 
             if ((Number(state.currentUser.stars) || 0) < finalStars) {
+              const acx = activeCur();
+              if (acx) {
+                const need = finalStars - (Number(state.currentUser.stars) || 0);
+                state.ui.topAmt = Number((need * acx.perStar).toFixed(2));
+                showToast("رصيدك غير كافٍ، اشحن " + fmtMoney(need * acx.perStar) + " " + acx.code, "error");
+                openTopUpModal();
+                return;
+              }
               showToast("رصيد نجومك غير كافٍ! اشحن رصيدك من تبويب حسابي ⭐", "error");
               return;
             }
@@ -5319,6 +5327,7 @@
               couponCode: codeObj ? String(codeObj.code).toUpperCase() : "",
               discountStars: subtotal - finalStars,
               finalStars: finalStars,
+              currency: activeCur() ? activeCur().code : "", perStar: activeCur() ? activeCur().perStar : 0,
               status: "مدفوعة",
               paymentStatus: "ناجح",
               createdAt: new Date().toLocaleString("ar-EG"),
@@ -5484,6 +5493,7 @@
       }
 
       function openTopUpModal() {
+        if (activeCur()) { openCurrencyTopUp(); return; }
         const selected = Number(state.ui.selectedTopUpPackage) || 100;
         const mine = getMyTopups();
         const pending = mine.find(function (t) { return isTopupPending(t.status); });
@@ -6364,7 +6374,7 @@
           "</div>" +
           '<div class="form-row-2" style="margin-top:6px;">' +
           '<div><label class="field-label">نوع البيع</label><select class="select-field" id="admPP_' + id + '">' + planOptionsHtml(plan) + "</select></div>" +
-          '<div><label class="field-label">السعر (⭐)</label><input type="number" min="0" class="input-field" id="admPS_' + id + '" value="' + Number(p.priceStars || 0) + '" /></div>' +
+          '<div><label class="field-label">السعر (€ يورو)</label><input type="number" min="0" step="any" class="input-field" id="admPS_' + id + '" value="' + Number((Number(p.priceBase) > 0 ? Number(p.priceBase) : (Number(p.priceStars) || 0) * starBaseVal()).toFixed(2)) + '" /></div>' +
           "</div>" +
           '<div class="form-row-2" style="margin-top:6px;">' +
           '<div><label class="field-label">⬇️ رسوم تحميل خاصة (فارغ = الافتراضي)</label><input type="number" min="0" class="input-field" id="admPD_' + id + '" value="' +
@@ -6779,7 +6789,7 @@
             '<strong style="font-size:14px;color:var(--admin-orange-bright);">إضافة منتج جديد (صورة أو فيديو من الهاتف)</strong>' +
             '<div><label class="field-label">اسم المنتج *</label><input type="text" id="admProdName" class="input-field" placeholder="اسم المنتج" /></div>' +
             '<div class="form-row-2">' +
-            '<div><label class="field-label">السعر بالنجوم (⭐) *</label><input type="number" id="admProdStars" class="input-field" value="20" min="0" /></div>' +
+            '<div><label class="field-label">السعر (€ يورو) *</label><input type="number" id="admProdStars" class="input-field" value="10" min="0" step="any" /></div>' +
             '<div><label class="field-label">المخزون</label><input type="number" id="admProdStock" class="input-field" value="50" min="0" /></div>' +
             "</div>" +
             '<div class="form-row-2">' +
@@ -7471,7 +7481,7 @@
             if (!prod) return;
             prod.views = num("admPV_" + pid);
             prod.likes = num("admPL_" + pid);
-            prod.priceStars = num("admPS_" + pid);
+            prod.priceBase = num("admPS_" + pid); prod.priceStars = Math.round(prod.priceBase / starBaseVal());
             const planSel = document.getElementById("admPP_" + pid);
             prod.plan = planSel && PLAN_DAYS[planSel.value] ? planSel.value : "ONCE";
             const dlRaw = String(document.getElementById("admPD_" + pid)?.value || "").trim();
@@ -7700,7 +7710,8 @@
             if (!requireOwner()) return;
             if (state.ui.mediaBusy) { showToast("استنى لين يخلص رفع الفيديو", "error"); return; }
             const name = document.getElementById("admProdName")?.value.trim() || "";
-            const priceStars = Number(document.getElementById("admProdStars")?.value) || 0;
+            const priceBase = Number(document.getElementById("admProdStars")?.value) || 0;
+            const priceStars = Math.round(priceBase / starBaseVal());
             const stock = Number(document.getElementById("admProdStock")?.value) || 0;
             const categoryId = document.getElementById("admProdCat")?.value || "";
             const accessTier = document.getElementById("admProdTier")?.value || "ALL";
@@ -7714,7 +7725,7 @@
             const newProd = {
               id: "prod-" + Date.now(),
               name: name,
-              priceStars: priceStars,
+              priceStars: priceStars, priceBase: priceBase,
               stock: stock,
               categoryId: categoryId,
               accessTier: accessTier,
@@ -8445,7 +8456,7 @@
         return '<section class="glass-card" id="homeBudgetSection"><h2 class="section-title">' + escapeHtml(s.budgetTitle || "💰 حدد ميزانيتك") +
           '</h2><p class="section-sub" style="margin-bottom:8px;">' + escapeHtml(s.budgetSub || "اكتب كم نجمة تبغى تصرف ونعرض لك المنتجات اللي تناسبك") + "</p>" +
           '<div class="search-box"><button type="button" class="btn btn-primary btn-sm" data-budget-go>اعرض</button>' +
-          '<input type="number" min="1" inputmode="numeric" id="budgetInput" value="' + (b || "") + '" placeholder="مثال: 100" /><span>⭐</span></div>' +
+          '<input type="number" min="1" inputmode="decimal" id="budgetInput" value="' + (b ? (activeCur() ? Number((b * activeCur().perStar).toFixed(2)) : b) : "") + '" placeholder="' + (activeCur() ? "مثال: " + niceRound(100 * activeCur().rate) : "مثال: 100") + '" /><span data-notr>' + (activeCur() ? escapeHtml(activeCur().code) : "⭐") + '</span></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
           budgetChips().map(function (n) { return '<button type="button" class="budget-chip" data-budget-set="' + n + '">' + n + " ⭐</button>"; }).join("") +
           '<button type="button" class="budget-chip" data-budget-set="' + (Number(state.currentUser && state.currentUser.stars) || 0) + '">رصيدي كامل</button></div>' +
@@ -8578,7 +8589,7 @@
         }
         let b;
         if (t.closest("[data-open-support]")) { openSupportModal(); return; }
-        if ((b = t.closest("[data-budget-go]"))) { const i = document.getElementById("budgetInput"); setBudget(i ? i.value : 0, false); return; }
+        if ((b = t.closest("[data-budget-go]"))) { const i = document.getElementById("budgetInput"); setBudget(i ? (activeCur() ? localToStars(i.value) : i.value) : 0, false); return; }
         if ((b = t.closest("[data-budget-set]"))) { setBudget(b.getAttribute("data-budget-set"), false); return; }
         if (t.closest("[data-budget-clear]")) { setBudget(0, false); return; }
         if (t.closest("[data-budget-all]")) { state.ui.storeSearch = ""; state.ui.storeCategoryFilter = "ALL"; setBudget(state.ui.budget, true); return; }
@@ -9075,7 +9086,7 @@
       }
       function defaultCountries() {
         return DEFAULT_COUNTRY_DEFS.map(function (d) {
-          return { code: d[0], name: d[1], flag: d[2], currency: d[3], perStar: Number((STAR_USD * d[4]).toPrecision(4)), enabled: true, methods: d[5].map(function (n) { return newMethod(n); }) };
+          return { code: d[0], name: d[1], flag: d[2], currency: d[3], rate: Number((d[4] / 0.92).toPrecision(5)), enabled: true, methods: d[5].map(function (n) { return newMethod(n); }) };
         });
       }
       function countriesAll() {
@@ -9112,18 +9123,79 @@
         } catch (_) { return ""; }
       }
       function fmtMoney(v) {
-        const d = v >= 100 ? 0 : v >= 1 ? 2 : 4;
+        v = Number(v) || 0;
+        const d = v >= 1 ? 2 : 4;
         return Number(v.toFixed(d)).toLocaleString("en-US", { maximumFractionDigits: d });
       }
-      function localAmount(stars) { const c = myCountry(); return c ? (Number(stars) || 0) * (Number(c.perStar) || 0) : 0; }
-      function localTag(stars) {
-        const c = myCountry(); if (!c || !(Number(c.perStar) > 0)) return "";
-        return ' <span class="loloLocal" style="font-size:10px;color:var(--text-muted);font-weight:700;">≈ ' + fmtMoney(localAmount(stars)) + " " + escapeHtml(c.currency) + "</span>";
+      /* ---- نظام العملة: السعر الأساسي باليورو، والنجمة وحدة داخلية مخفية ---- */
+      function starBaseVal() { const v = Number(uiS().starBase); return v > 0 ? v : 0.01; }
+      function countryRate(c) {
+        if (!c) return 1;
+        if (Number(c.rate) > 0) return Number(c.rate);
+        const d = DEFAULT_COUNTRY_DEFS.filter(function (x) { return x[0] === c.code; })[0];
+        if (d) return d[4] / 0.92;
+        if (Number(c.perStar) > 0) return Number(c.perStar) / starBaseVal();
+        return 1;
+      }
+      function countryPerStar(c) { return countryRate(c) * starBaseVal(); }
+      function activeCur() {
+        const c = myCountry();
+        if (c) return { code: c.currency, perStar: countryPerStar(c), rate: countryRate(c), country: c };
+        if (uiS().currencyAlways === false) return null;
+        return { code: "EUR", perStar: starBaseVal(), rate: 1, country: null };
+      }
+      function starsToLocal(stars) { const a = activeCur(); return a ? (Number(stars) || 0) * a.perStar : 0; }
+      function localToStars(v) { const a = activeCur(); return a && a.perStar > 0 ? Math.round((Number(v) || 0) / a.perStar) : Math.round(Number(v) || 0); }
+      function localAmount(stars) { return starsToLocal(stars); }
+      function localTag() { return ""; }
+      function amtStr(stars, order) {
+        if (order && order.currency && Number(order.perStar) > 0) return fmtMoney((Number(stars) || 0) * Number(order.perStar)) + " " + order.currency;
+        const a = activeCur();
+        if (a) return fmtMoney((Number(stars) || 0) * a.perStar) + " " + a.code;
+        return formatStarsAmount(stars) + " ⭐";
+      }
+      let _curObs = null, _curBusy = false, _curTimer = null;
+      function runCurrencyConvert() {
+        try {
+          const a = activeCur();
+          if (!a || _curBusy) return;
+          _curBusy = true;
+          const body = document.body; if (!body) return;
+          const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, null);
+          const nodes = []; let n;
+          while ((n = w.nextNode())) { if (n.nodeValue && (n.nodeValue.indexOf("⭐") !== -1 || n.nodeValue.indexOf("🌟") !== -1)) nodes.push(n); }
+          nodes.forEach(function (t) {
+            const pe = t.parentElement;
+            if (!pe || /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(pe.tagName)) return;
+            if (pe.closest(".admin-panel,[data-notr],#loloPromptOv,#loloTextEditBar")) return;
+            const re = /(\d[\d,]*(?:\.\d+)?)\s*(?:⭐|🌟)/g;
+            const nv = t.nodeValue.replace(re, function (_, num) {
+              const v = parseFloat(String(num).replace(/,/g, ""));
+              if (!isFinite(v)) return _;
+              return fmtMoney(v * a.perStar) + " " + a.code;
+            });
+            const nv2 = nv.replace(/\s*(?:⭐|🌟)/g, "").replace(/بالنجوم/g, "بالعملة").replace(/نجوماً/g, "سعراً").replace(/نجومك/g, "رصيدك").replace(/نجوم/g, "رصيد");
+            if (nv2 !== t.nodeValue) t.nodeValue = nv2;
+          });
+        } catch (_) {} finally { _curBusy = false; }
+      }
+      function scheduleCurrencyConvert() {
+        if (_curTimer) return;
+        _curTimer = setTimeout(function () { _curTimer = null; runCurrencyConvert(); }, 60);
+      }
+      function setupCurrencyObserver() {
+        if (_curObs || !document.body) return;
+        try {
+          _curObs = new MutationObserver(function () { if (!_curBusy) scheduleCurrencyConvert(); });
+          _curObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+        } catch (_) {}
+        scheduleCurrencyConvert();
       }
       function updateCountryBtn() {
         const b = document.getElementById("headerCountryBtn"); if (!b) return;
         const c = myCountry();
-        b.textContent = c ? c.flag + " " + c.currency : "🌍";
+        const ac = activeCur();
+        b.textContent = c ? c.flag + " " + c.currency : (ac ? "🌍 " + ac.code : "🌍");
         b.title = c ? "الدولة: " + c.name : "اختر دولتك وعملتك";
       }
       function visibleMethodsFor(c) {
@@ -9150,15 +9222,18 @@
         const clr = document.getElementById("ctryClear");
         if (clr) clr.addEventListener("click", function () { state.currentUser.country = ""; saveState(); closeActionModal(); renderCurrentView(); });
       }
-      function manualPayHtml(stars) {
+      function manualPayHtml(stars, amountLocal) {
+        const a = activeCur();
         const c = myCountry();
-        let h = '<div class="list-record" id="manualPayBox" style="margin-top:12px;"><strong style="font-size:13px;">🌍 الدفع بالعملة المحلية</strong>';
-        if (!c) {
-          return h + '<div style="font-size:12px;color:var(--text-muted);margin:6px 0;">اختر دولتك لتظهر لك طرق الدفع المناسبة لبلدك.</div><button type="button" class="btn btn-secondary btn-block" data-open-country>🌍 اختيار الدولة</button></div>';
-        }
+        const code = a ? a.code : "";
+        const amt = amountLocal !== undefined ? Number(amountLocal) || 0 : localAmount(stars);
+        let h = '<div class="list-record" id="manualPayBox" style="margin-top:12px;"><strong style="font-size:13px;">💳 الدفع</strong>';
+        if (!c) h += '<div style="font-size:12px;color:var(--text-muted);margin:6px 0;">اختر دولتك لتظهر لك طرق الدفع المناسبة لبلدك.</div><button type="button" class="btn btn-secondary btn-block" data-open-country>🌍 اختيار الدولة</button>';
+        else h += '<div style="font-size:12px;margin:6px 0;">' + escapeHtml(c.flag + " " + c.name) + ' <button type="button" class="btn btn-secondary btn-sm" data-open-country>تغيير</button></div>';
+        if (!(amt > 0)) return h + '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">اكتب المبلغ أولاً لتظهر طرق الدفع.</div></div>';
+        h += '<div style="font-size:12px;margin:6px 0;">المبلغ المطلوب: <b style="color:var(--star-gold);" dir="ltr">' + fmtMoney(amt) + " " + escapeHtml(code) + "</b></div>";
         const ms = visibleMethodsFor(c);
-        h += '<div style="font-size:12px;margin:6px 0;">' + escapeHtml(c.flag + " " + c.name) + ' — المبلغ لباقة <b>' + stars + ' ⭐</b>: <b style="color:var(--star-gold);" dir="ltr">' + fmtMoney(localAmount(stars)) + " " + escapeHtml(c.currency) + '</b> <button type="button" class="btn btn-secondary btn-sm" data-open-country>تغيير</button></div>';
-        if (!ms.length) return h + '<div style="font-size:12px;color:var(--text-muted);">لا توجد طرق دفع محلية مفعّلة لبلدك الآن. استخدم نجوم تيليجرام (الخطوة أعلاه) أو تواصل مع الدعم الفني.</div></div>';
+        if (!ms.length) return h + '<div style="font-size:12px;color:var(--text-muted);">لا توجد طرق دفع مفعّلة لبلدك الآن. تواصل مع الدعم الفني.</div></div>';
         const sel = state.ui.payMethodId;
         h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' + ms.map(function (m) {
           return '<button type="button" class="btn ' + (sel === m.id ? "btn-primary" : "btn-secondary") + ' btn-sm" data-pay-method="' + escapeHtml(m.id) + '">' + escapeHtml((m.icon || "💳") + " " + m.name) + "</button>";
@@ -9170,11 +9245,52 @@
             (m.link ? '<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(m.link) + '">🔗 فتح رابط الدفع</a>' : "") + "</div>" +
             '<div style="font-size:11px;color:var(--text-muted);margin:8px 0 4px;">بعد التحويل أدخل رقم العملية أو اسم المُحوِّل ليتم التأكيد:</div>' +
             '<input type="text" id="payRef" class="input-field" placeholder="رقم العملية / اسم المحوّل / آخر 4 أرقام" />' +
-            '<button type="button" class="btn btn-primary btn-block" id="paySendBtn" style="margin-top:8px;">📨 إرسال إثبات الدفع (' + fmtMoney(localAmount(stars)) + " " + escapeHtml(c.currency) + ")</button>" +
-            '<div style="font-size:10px;color:var(--text-muted);margin-top:6px;text-align:center;">تُضاف النجوم لرصيدك بعد تأكيد الأدمن للتحويل.</div>';
+            '<button type="button" class="btn btn-primary btn-block" id="paySendBtn" style="margin-top:8px;">📨 إرسال إثبات الدفع (' + fmtMoney(amt) + " " + escapeHtml(code) + ")</button>" +
+            '<div style="font-size:10px;color:var(--text-muted);margin-top:6px;text-align:center;">يُضاف المبلغ لرصيدك بعد تأكيد الأدمن للتحويل.</div>';
         }
         return h + "</div>";
       }
+      function niceRound(x) {
+        if (!(x > 0)) return 0;
+        const step = Math.pow(10, Math.max(0, Math.floor(Math.log10(x)) - 1));
+        return Math.max(step, Math.round(x / step) * step);
+      }
+      function openCurrencyTopUp() {
+        const a = activeCur();
+        const mine = getMyTopups();
+        const pending = mine.find(function (t) { return isTopupPending(t.status) && t.method === "manual"; });
+        const bal = (Number(state.currentUser.stars) || 0) * a.perStar;
+        let body = '<div id="topUpModalRoot"></div><div class="list-record" style="margin-bottom:8px;">رصيدك الحالي: <b dir="ltr">' + fmtMoney(bal) + " " + escapeHtml(a.code) + "</b></div>";
+        if (pending) {
+          body += '<div class="list-record" style="border-color:rgba(52,211,153,0.4);font-size:12px;line-height:1.9;">✅ تم إرسال إثبات دفعك<br/>رقم الطلب: <b>' + escapeHtml(pending.id) + '</b><br/>💳 ' + escapeHtml(pending.methodName || "") + '<br/>المبلغ: <b dir="ltr">' + escapeHtml(String(pending.amountLocal || "")) + " " + escapeHtml(pending.currency || "") + '</b><br/>المرجع: <b>' + escapeHtml(pending.reference || "") + '</b><br/>الحالة: ' + topupStatusBadge(pending.status) + '<br/><span style="color:var(--text-muted);">بانتظار تأكيد الأدمن، ثم يُضاف المبلغ لرصيدك.</span></div>' +
+            '<div class="form-row-2" style="margin-top:8px;"><button type="button" class="btn btn-secondary btn-sm" id="topUpCopyBtn">📋 نسخ رقم الطلب</button><button type="button" class="btn btn-danger btn-sm" id="topUpCancelBtn">✖ إلغاء الطلب</button></div>';
+        } else {
+          const amt = Number(state.ui.topAmt) || 0;
+          const chips = [10, 25, 50, 100, 250, 500, 1000].map(function (b) { return niceRound(b * a.rate); });
+          body += '<label class="field-label" for="topAmt">المبلغ المراد شحنه (' + escapeHtml(a.code) + ')</label>' +
+            '<input type="number" id="topAmt" class="input-field" min="1" inputmode="decimal" dir="ltr" value="' + (amt || "") + '" placeholder="مثال: ' + chips[2] + '" />' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + chips.map(function (v) { return '<button type="button" class="budget-chip" data-top-chip="' + v + '">' + fmtMoney(v) + " " + escapeHtml(a.code) + "</button>"; }).join("") + "</div>" +
+            manualPayHtml(localToStars(amt), amt);
+        }
+        const hist = mine.slice(0, 5).map(function (t) {
+          return '<div style="display:flex;justify-content:space-between;font-size:11px;padding:4px 0;"><span>' + escapeHtml(t.id) + " • " + escapeHtml(t.amountLocal ? t.amountLocal + " " + (t.currency || "") : fmtMoney((Number(t.stars) || 0) * a.perStar) + " " + a.code) + "</span>" + topupStatusBadge(t.status) + "</div>";
+        }).join("");
+        if (hist) body += '<div style="margin-top:12px;"><strong style="font-size:12px;">آخر طلباتك</strong>' + hist + "</div>";
+        openActionModal("⚡ شحن الرصيد", body);
+        const cp = document.getElementById("topUpCopyBtn");
+        if (cp && pending) cp.addEventListener("click", function () { try { navigator.clipboard.writeText(pending.id); } catch (_) {} showToast("تم نسخ رقم الطلب", "success"); });
+        const cn = document.getElementById("topUpCancelBtn");
+        if (cn && pending) cn.addEventListener("click", function () {
+          pending.status = "ملغي"; saveState();
+          if (firestoreDb && !cloudOwnerUser) { try { firestoreDb.collection("lolo_topups").doc(String(pending.id)).update({ status: "ملغي" }).catch(function () {}); } catch (_) {} }
+          showToast("تم إلغاء الطلب", "success"); openTopUpModal();
+        });
+        try { cloudRefreshMyTopups(); } catch (_) {}
+      }
+      document.addEventListener("change", function (e) {
+        const t = e.target;
+        if (t && t.id === "topAmt") { state.ui.topAmt = Math.max(0, Number(t.value) || 0); openTopUpModal(); }
+      });
       document.addEventListener("click", function (e) {
         const t = e.target; if (!t || !t.closest) return;
         let el;
@@ -9190,21 +9306,24 @@
           if (document.getElementById("topUpModalRoot")) openTopUpModal();
           return;
         }
+        if ((el = t.closest("[data-top-chip]"))) { state.ui.topAmt = Number(el.getAttribute("data-top-chip")) || 0; openTopUpModal(); return; }
         if (t.closest("#paySendBtn")) {
-          const c = myCountry(); if (!c) return;
+          const c = myCountry(); const ac = activeCur();
           const m = visibleMethodsFor(c).filter(function (x) { return x.id === state.ui.payMethodId; })[0];
           const ref = String((document.getElementById("payRef") || {}).value || "").trim();
           if (!m) { showToast("اختر طريقة الدفع", "error"); return; }
           if (ref.length < 3) { showToast("اكتب رقم العملية أو اسم المحوّل", "error"); return; }
           const tgId = state.currentUser.telegramId || (state.telegramGate && state.telegramGate.enteredTelegramId) || "";
           if (!normalizeTelegramId(tgId)) { showToast("سجّل Telegram ID أولاً", "error"); return; }
-          const stars = Number(state.ui.selectedTopUpPackage) || 100;
+          const amtLocal = ac ? Number(state.ui.topAmt) || 0 : 0;
+          const stars = ac ? localToStars(amtLocal) : Number(state.ui.selectedTopUpPackage) || 100;
+          if (ac && !(amtLocal > 0 && stars > 0)) { showToast("اكتب المبلغ المراد شحنه", "error"); return; }
           state.topUpRequests.unshift({
             id: "TOP-" + Math.floor(100000 + Math.random() * 900000),
             telegramName: state.currentUser.telegram || (state.telegramGate && state.telegramGate.enteredHandle) || state.currentUser.name || "—",
             telegramId: tgId, botId: TELEGRAM_BOT_ID, stars: stars,
-            status: "بانتظار التأكيد", method: "manual", methodName: m.name, country: c.code, currency: c.currency,
-            amountLocal: Number(localAmount(stars).toFixed(4)), reference: ref,
+            status: "بانتظار التأكيد", method: "manual", methodName: m.name, country: c ? c.code : "", currency: ac ? ac.code : "",
+            amountLocal: Number(amtLocal.toFixed(4)), reference: ref,
             createdAt: new Date().toLocaleString("ar-EG"), createdTs: Date.now(), botUrl: TELEGRAM_BOT_URL
           });
           saveState(); showToast("تم إرسال إثبات الدفع — بانتظار تأكيد الأدمن ✅", "success");
@@ -9219,7 +9338,13 @@
         const isGlobal = sel === "__global";
         const c = isGlobal ? null : cs.filter(function (x) { return x.code === sel; })[0] || cs[0];
         const methods = isGlobal ? globalMethodsAll() : (c ? c.methods || [] : []);
-        let h = '<strong style="font-size:14px;color:var(--admin-orange-bright);">🌍 الدول والعملات وطرق الدفع</strong>' +
+        let h = '<div class="list-record" style="margin-bottom:10px;"><strong style="font-size:13px;">💶 إعدادات العملة</strong>' +
+          '<div style="font-size:11px;color:var(--text-muted);margin:4px 0;line-height:1.8;">أسعار المنتجات تكتبها باليورو، وتتحول تلقائياً لعملة كل زبون حسب سعر الصرف المكتوب لكل دولة (مثال: لو 1 يورو = 1.0776 دولار فـ 670 يورو = 722 دولار).</div>' +
+          '<label class="field-label">قيمة النجمة الداخلية باليورو (الافتراضي 0.01)</label><input id="curStarBase" type="number" step="any" min="0.0001" class="input-field" dir="ltr" value="' + starBaseVal() + '" />' +
+          '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin:8px 0;"><input type="checkbox" id="curAlways"' + (uiS().currencyAlways !== false ? " checked" : "") + ' /> إخفاء النجوم وعرض الأسعار بالعملة دائماً (يورو إذا ما اختار دولة)</label>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="curSaveBtn">💾 حفظ إعدادات العملة</button> ' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="curRecalcBtn">🔄 إعادة حساب أسعار كل المنتجات</button></div>' +
+          '<strong style="font-size:14px;color:var(--admin-orange-bright);">🌍 الدول والعملات وطرق الدفع</strong>' +
           '<div style="font-size:11px;color:var(--text-muted);margin:4px 0 8px;line-height:1.8;">لكل دولة: العملة وسعر النجمة بتلك العملة، وطرق الدفع المحلية (اكتب فيها رقم حسابك أو محفظتك أو رابط الدفع وتعليمات التحويل). الزبون يحوّل لك ثم تؤكد الشحن من «طلبات الشحن». طريقة بدون بيانات تبقى مخفية عن الزبائن.</div>' +
           '<select id="ctryAdmSel" class="select-field"><option value="__global"' + (isGlobal ? " selected" : "") + '>🌐 طرق عامة لكل الدول</option>' +
           cs.map(function (x) { return '<option value="' + escapeHtml(x.code) + '"' + (!isGlobal && c && c.code === x.code ? " selected" : "") + ">" + escapeHtml(x.flag + " " + x.name + " (" + x.currency + ")") + (x.enabled === false ? " — مخفية" : "") + "</option>"; }).join("") + "</select>";
@@ -9228,7 +9353,7 @@
             '<div><label class="field-label">اسم الدولة</label><input id="ctryName" class="input-field" value="' + escapeHtml(c.name) + '" /></div>' +
             '<div><label class="field-label">العلم</label><input id="ctryFlag" class="input-field" value="' + escapeHtml(c.flag) + '" /></div></div>' +
             '<div class="form-row-2"><div><label class="field-label">رمز العملة (مثل SAR)</label><input id="ctryCur" class="input-field" dir="ltr" value="' + escapeHtml(c.currency) + '" /></div>' +
-            '<div><label class="field-label">سعر النجمة الواحدة بهذه العملة</label><input id="ctryRate" type="number" step="any" min="0" class="input-field" dir="ltr" value="' + Number(c.perStar) + '" /></div></div>' +
+            '<div><label class="field-label">1 يورو = كم بهذه العملة؟</label><input id="ctryRate" type="number" step="any" min="0" class="input-field" dir="ltr" value="' + Number(countryRate(c).toFixed(6)) + '" /></div></div>' +
             '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px;"><input type="checkbox" id="ctryEnabled"' + (c.enabled !== false ? " checked" : "") + ' /> تظهر للزبائن</label></div>';
         }
         h += '<div style="margin-top:8px;"><strong style="font-size:13px;">' + (isGlobal ? "الطرق العامة" : "طرق الدفع في " + escapeHtml(c ? c.name : "")) + " (" + methods.length + ')</strong></div>' +
@@ -9249,7 +9374,7 @@
           '<button type="button" class="btn btn-success btn-block" id="ctrySaveBtn" style="margin-top:10px;">💾 حفظ التعديلات</button>' +
           '<div class="list-record" style="margin-top:12px;"><strong style="font-size:13px;">➕ إضافة دولة جديدة</strong><div class="form-row-2">' +
           '<input id="ncName" class="input-field" placeholder="اسم الدولة" /><input id="ncFlag" class="input-field" placeholder="العلم 🏳️" /></div><div class="form-row-2">' +
-          '<input id="ncCur" class="input-field" dir="ltr" placeholder="العملة مثل SAR" /><input id="ncRate" type="number" step="any" class="input-field" dir="ltr" placeholder="سعر النجمة بالعملة" /></div>' +
+          '<input id="ncCur" class="input-field" dir="ltr" placeholder="العملة مثل SAR" /><input id="ncRate" type="number" step="any" class="input-field" dir="ltr" placeholder="1 يورو = كم؟" /></div>' +
           '<button type="button" class="btn btn-secondary btn-block" id="ncAddBtn" style="margin-top:6px;">إضافة الدولة</button>' +
           (!isGlobal && c ? '<button type="button" class="btn btn-danger btn-block" id="ctryDelBtn" style="margin-top:6px;">🗑️ حذف دولة «' + escapeHtml(c.name) + '»</button>' : "") + "</div>";
         return h;
@@ -9275,13 +9400,28 @@
             const g = function (id) { const e = document.getElementById(id); return e ? e.value : ""; };
             o.c.name = g("ctryName").trim() || o.c.name; o.c.flag = g("ctryFlag").trim() || o.c.flag;
             o.c.currency = g("ctryCur").trim().toUpperCase() || o.c.currency;
-            const r = Number(g("ctryRate")); if (r > 0) o.c.perStar = r;
+            const r = Number(g("ctryRate")); if (r > 0) { o.c.rate = r; delete o.c.perStar; }
             const en = document.getElementById("ctryEnabled"); if (en) o.c.enabled = en.checked;
           }
           return o;
         };
         selEl.addEventListener("change", function () { state.ui.admCountry = selEl.value; renderCurrentView(); });
         const on = function (id, fn) { const e = document.getElementById(id); if (e) e.addEventListener("click", function () { if (requireOwner()) fn(); }); };
+        on("curSaveBtn", function () {
+          const v = Number(document.getElementById("curStarBase").value);
+          if (!(v > 0)) { showToast("قيمة غير صحيحة", "error"); return; }
+          state.storeSettings.starBase = v;
+          state.storeSettings.currencyAlways = document.getElementById("curAlways").checked;
+          saveState(); showToast("تم حفظ إعدادات العملة ✅", "success"); renderCurrentView();
+        });
+        on("curRecalcBtn", function () {
+          let n = 0;
+          (state.products || []).forEach(function (p) {
+            if (!(Number(p.priceBase) > 0) && Number(p.priceStars) > 0) p.priceBase = Number(p.priceStars) * starBaseVal();
+            if (Number(p.priceBase) > 0) { p.priceStars = Math.round(p.priceBase / starBaseVal()); n++; }
+          });
+          saveState(); showToast("تم تحديث " + n + " منتج", "success"); renderCurrentView();
+        });
         on("ctrySaveBtn", function () { collect(); saveState(); showToast("تم الحفظ وتحديثه للجميع ✅", "success"); renderCurrentView(); });
         on("pmAddBtn", function () {
           const o = collect(); const methods = o.global ? o.methods : o.c.methods;
@@ -9301,10 +9441,10 @@
         on("ncAddBtn", function () {
           const g = function (id) { return String((document.getElementById(id) || {}).value || "").trim(); };
           const name = g("ncName"), cur2 = g("ncCur").toUpperCase(), rate = Number(g("ncRate"));
-          if (!name || !cur2 || !(rate > 0)) { showToast("اكتب الاسم والعملة وسعر النجمة", "error"); return; }
+          if (!name || !cur2 || !(rate > 0)) { showToast("اكتب الاسم والعملة وسعر الصرف مقابل اليورو", "error"); return; }
           ensureCountriesSaved();
           const code = "C" + Date.now().toString(36).toUpperCase();
-          state.storeSettings.countries.push({ code: code, name: name, flag: g("ncFlag") || "🏳️", currency: cur2, perStar: rate, enabled: true, methods: [] });
+          state.storeSettings.countries.push({ code: code, name: name, flag: g("ncFlag") || "🏳️", currency: cur2, rate: rate, enabled: true, methods: [] });
           state.ui.admCountry = code; saveState(); showToast("تمت إضافة الدولة", "success"); renderCurrentView();
         });
         on("ctryDelBtn", function () {
@@ -9323,7 +9463,7 @@
           applyContentProtection();
           applyThemeColors();
           applyUiCustomizations();
-          try { updateCountryBtn(); } catch (_) {}
+          try { updateCountryBtn(); setupCurrencyObserver(); scheduleCurrencyConvert(); } catch (_) {}
           syncMandatoryAnnouncementModal();
 
           const hasHandle = Boolean(state.telegramGate && state.telegramGate.enteredHandle);
