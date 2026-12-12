@@ -1381,6 +1381,7 @@
       </div>
       <div class="header-actions">
         <button type="button" class="icon-btn" id="headerLangBtn" data-notr title="English / عربي">EN</button>
+        <button type="button" class="icon-btn" id="headerCountryBtn" data-notr title="اختر دولتك وعملتك">🌍</button>
         <button type="button" class="icon-btn" id="headerQuickSearchBtn" title="بحث سريع">🔍</button>
         <button type="button" class="icon-btn" id="headerCartBtn" title="السلة">
           🛍️
@@ -4559,7 +4560,7 @@
                     '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
                     '<span class="badge badge-star">' +
                     (Number(p.priceStars) || 0) +
-                    " ⭐</span>" +
+                    " ⭐</span>" + localTag(Number(p.priceStars) || 0) +
                     tierBadge +
                     planBadge +
                     "</div>" +
@@ -5117,8 +5118,8 @@
           " ⭐</span></div>" +
           '<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:900;border-top:1px solid var(--border-subtle);padding-top:8px;margin-bottom:12px;"><span>الإجمالي للدفع (بالنجوم فقط):</span><span style="color:var(--star-gold);">' +
           finalStars +
-          " ⭐</span></div>" +
-          '<div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">🔒 الدفع داخل التطبيق متاح حصرياً بالنجوم ⭐ ولا توجد بطاقات بنكية أو محافظ خارجية.</div>' +
+          " ⭐</span>" + localTag(finalStars) + "</div>" +
+          '<div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">🔒 الدفع داخل المتجر بالنجوم ⭐ من رصيدك — اشحن رصيدك من «حسابي ← شحن الرصيد» بطريقة تناسب بلدك.</div>' +
           '<div class="list-record" style="margin-bottom:10px;">' +
           '<strong style="font-size:13px;">📍 التوصيل</strong>' +
           (state.currentUser.address
@@ -5491,7 +5492,7 @@
           return (
             '<button type="button" class="pkg-btn ' + (amt === selected ? "selected" : "") + '" data-pkg-val="' + amt + '">' +
             "<span>" + amt + " نجمه 🌟</span>" +
-            '<span style="font-size:11px;color:var(--star-gold);">باقة</span>' +
+            '<span style="font-size:11px;color:var(--star-gold);">' + (myCountry() ? fmtMoney(localAmount(amt)) + " " + escapeHtml(myCountry().currency) : "باقة") + "</span>" +
             "</button>"
           );
         }).join("");
@@ -5509,7 +5510,8 @@
             '" placeholder="اكتب اسمك أو يوزرك في تيليجرام" />' +
             "</div>" +
             '<button type="button" class="btn btn-primary btn-block" id="topUpSendReqBtn">📨 إرسال طلب الشحن (' + selected + " نجمة)</button>" +
-            '<div style="margin-top:8px;font-size:11px;color:var(--text-muted);text-align:center;">🔒 زر الدفع داخل البوت لا يظهر إلا بعد إرسال الطلب.</div>';
+            '<div style="margin-top:8px;font-size:11px;color:var(--text-muted);text-align:center;">🔒 زر الدفع داخل البوت لا يظهر إلا بعد إرسال الطلب.</div>' +
+            manualPayHtml(selected);
         } else {
           body =
             '<div id="topUpModalRoot"></div>' +
@@ -5519,8 +5521,11 @@
             '<div style="font-size:12px;">المبلغ: <strong style="color:var(--star-gold);">' + Number(pending.stars) + " ⭐</strong></div>" +
             '<div style="font-size:12px;margin-top:4px;">الحالة: ' + topupStatusBadge(pending.status) + "</div>" +
             "</div>" +
-            '<p style="font-size:12px;color:var(--text-muted);margin:10px 0;"><strong>الخطوة 2 من 2:</strong> افتح البوت واختر نفس الباقة (' + Number(pending.stars) + ' نجمة) وادفع. بعد نجاح الدفع تُضاف النجوم لرصيدك داخل التطبيق تلقائياً خلال ثوانٍ.</p>' +
-            '<button type="button" class="btn btn-primary btn-block" id="topUpOpenBotBtn">💳 فتح البوت للدفع (@' + TELEGRAM_BOT_USERNAME + ")</button>" +
+            (pending.method === "manual"
+              ? '<div class="list-record" style="margin:10px 0;font-size:12px;line-height:1.9;">💳 دفع محلي: <b>' + escapeHtml(pending.methodName || "") + '</b><br/>المبلغ: <b dir="ltr">' + escapeHtml(String(pending.amountLocal || "")) + " " + escapeHtml(pending.currency || "") + '</b><br/>المرجع: <b>' + escapeHtml(pending.reference || "") + '</b><br/><span style="color:var(--text-muted);">بانتظار تأكيد الأدمن لتحويلك، وتُضاف النجوم بعدها لرصيدك.</span></div>'
+              : (            '<p style="font-size:12px;color:var(--text-muted);margin:10px 0;"><strong>الخطوة 2 من 2:</strong> افتح البوت واختر نفس الباقة (' + Number(pending.stars) + ' نجمة) وادفع. بعد نجاح الدفع تُضاف النجوم لرصيدك داخل التطبيق تلقائياً خلال ثوانٍ.</p>' +
+            '<button type="button" class="btn btn-primary btn-block" id="topUpOpenBotBtn">💳 فتح البوت للدفع (@' + TELEGRAM_BOT_USERNAME + ")</button>")
+            ) +
             '<div class="form-row-2" style="margin-top:8px;">' +
             '<button type="button" class="btn btn-secondary btn-sm" id="topUpCopyBtn">📋 نسخ رقم الطلب</button>' +
             '<button type="button" class="btn btn-danger btn-sm" id="topUpCancelBtn">✖ إلغاء الطلب</button>' +
@@ -6037,6 +6042,7 @@
           '<button type="button" class="menu-tile" id="profInvoicesBtn">🧾 فواتيري</button>' +
           '<button type="button" class="menu-tile" id="profVipBtn">👑 عضويات VIP</button>' +
           '<button type="button" class="menu-tile" id="profDeliveryBtn">📍 بيانات التوصيل</button>' +
+          '<button type="button" class="menu-tile" data-open-country>🌍 الدولة والعملة</button>' +
           '<button type="button" class="menu-tile" id="profThemesBtn">🎨 المظاهر</button>' +
           (supportInfo().enabled ? '<button type="button" class="menu-tile" data-open-support>🛟 الدعم الفني</button>' : "") +
           '<button type="button" class="menu-tile" id="profSubsBtn">📚 اشتراكات الأقسام</button>' +
@@ -6409,6 +6415,7 @@
                     '<div class="list-record">' +
                     '<div style="display:flex;justify-content:space-between;"><strong>' + escapeHtml(t.telegramName || "—") + '</strong><span class="badge badge-star">' + Number(t.stars) + " 🌟</span></div>" +
                     '<div style="font-size:11px;color:#a7f3d0;">' + escapeHtml(t.id) + " • ID: " + escapeHtml(t.telegramId || "غير محدد") + " • " + topupStatusBadge(t.status) + "</div>" +
+                    (t.method === "manual" ? '<div style="font-size:11px;color:#fde68a;line-height:1.8;">💳 ' + escapeHtml(t.methodName || "") + " • " + escapeHtml(String(t.amountLocal || "")) + " " + escapeHtml(t.currency || "") + " • " + escapeHtml(t.country || "") + "<br/>🧾 المرجع: " + escapeHtml(t.reference || "") + "</div>" : "") +
                     (pend
                       ? '<div style="display:flex;gap:6px;margin-top:4px;">' +
                         '<button type="button" class="btn btn-success btn-sm" data-adm-topup-ok="' + escapeHtml(t.id) + '">✅ تأكيد وإضافة النجوم</button>' +
@@ -6537,6 +6544,7 @@
           { id: "orders", label: "🧾 الشحن والطلبات" },
           { id: "coupons", label: "🎟️ الكوبونات" },
           { id: "customize", label: "🧰 تخصيص كامل" },
+          { id: "countries", label: "🌍 الدول والدفع" },
           { id: "settings", label: "⚙️ إعدادات الموقع" }
         ];
 
@@ -7105,6 +7113,8 @@
             "</div>";
         } else if (sec === "coupons") {
           bodyHtml = renderCouponsTabHtml();
+        } else if (sec === "countries") {
+          bodyHtml = renderCountriesAdminHtml();
         } else if (sec === "customize") {
           bodyHtml = renderCustomizeAdminHtml();
         } else if (sec === "settings") {
@@ -7198,6 +7208,7 @@
       function bindOwnerAdminExtras() {
         bindBulkTool();
         try { bindCustomizeAdmin(); } catch (_) {}
+        try { bindCountriesAdmin(); } catch (_) {}
         const all = function (sel, fn) { document.querySelectorAll(sel).forEach(fn); };
         const num = function (id) { return Math.max(0, Math.floor(Number(document.getElementById(id) && document.getElementById(id).value) || 0)); };
 
@@ -8885,7 +8896,7 @@
         const media = prod.mediaUrl && prod.mediaType !== "video"
           ? '<img src="' + escapeHtml(prod.mediaUrl) + '" alt="" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:10px;" />' : "";
         let html = media +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><span class="badge badge-star">' + (Number(prod.priceStars) || 0) + ' ⭐</span>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><span class="badge badge-star">' + (Number(prod.priceStars) || 0) + ' ⭐</span>' + localTag(Number(prod.priceStars) || 0) +
           (plan !== "ONCE" ? '<span class="badge badge-vip">' + PLAN_LABELS[plan] + "</span>" : "") +
           (prod.accessTier === "VIP" || prod.accessTier === "VIP+" ? '<span class="badge badge-vip">' + prod.accessTier + "</span>" : "") +
           (plan === "ONCE" ? '<span class="badge">المخزون: ' + (Number(prod.stock) || 0) + "</span>" : "") + "</div>" +
@@ -9000,6 +9011,309 @@
         saveState();
         renderCurrentView();
       }
+
+      /* ===== الدول والعملات وطرق الدفع ===== */
+      const STAR_USD = 0.02; // سعر النجمة التقريبي بالدولار (الأدمن يعدّل سعر كل دولة)
+      const PAY_CATALOG = [
+        ["💳", "بطاقة بنكية (رابط دفع)"], ["🏦", "تحويل بنكي"], ["🅿️", "PayPal"], ["🌐", "Wise"], ["🌍", "Payoneer"],
+        ["₮", "USDT (TRC20)"], ["₮", "USDT (BEP20)"], ["₿", "Bitcoin"], ["🟡", "Binance Pay"], ["💠", "Litecoin"],
+        ["🍎", "Apple Pay"], ["🟢", "Google Pay"], ["🔵", "Revolut"], ["💸", "Western Union"], ["💸", "MoneyGram"],
+        ["💚", "Skrill"], ["🟣", "Neteller"], ["🔶", "Payeer"], ["🧾", "Perfect Money"],
+        ["📱", "mada"], ["📱", "STC Pay"], ["🏦", "بنك الراجحي"], ["🏦", "بنك الأهلي السعودي"], ["📱", "urpay"], ["📱", "stc bank"],
+        ["📱", "Careem Pay"], ["🏦", "Emirates NBD"], ["📱", "Wio"], ["🏦", "ADCB"],
+        ["📱", "KNET"], ["📱", "Wamd"], ["📱", "BenefitPay"], ["📱", "Thawani"], ["📱", "Fawran"],
+        ["📱", "فودافون كاش"], ["📱", "اتصالات كاش"], ["📱", "أورنج كاش"], ["📱", "انستا باي InstaPay"], ["🏪", "فوري Fawry"], ["📱", "WE Pay"],
+        ["📱", "CliQ"], ["📱", "Zain Cash"], ["📱", "Orange Money"], ["📱", "FastPay"], ["📱", "Qi Card"], ["🏦", "FIB"], ["📱", "AsiaHawala"],
+        ["📱", "OMT"], ["📱", "Whish Money"], ["📱", "Jawwal Pay"], ["📱", "PalPay"], ["📱", "شام كاش"],
+        ["📱", "بنكك Bankak"], ["📱", "MyCashi"], ["📱", "كريمي Kuraimi"], ["📱", "جوالي Jawaly"],
+        ["📱", "BaridiMob"], ["🏦", "CCP بريد الجزائر"], ["📱", "D17"], ["📱", "Flouci"], ["📱", "Wafacash"], ["📱", "Cash Plus"], ["🏦", "CIH"],
+        ["📱", "Papara"], ["🏦", "EFT / Havale"], ["📱", "Ininal"],
+        ["🏦", "SEPA تحويل"], ["📱", "Zelle"], ["📱", "Cash App"], ["📱", "Venmo"], ["📱", "Interac e-Transfer"],
+        ["📱", "UPI"], ["📱", "Paytm"], ["📱", "PhonePe"], ["📱", "JazzCash"], ["📱", "Easypaisa"],
+        ["📱", "GoPay"], ["📱", "OVO"], ["📱", "DANA"], ["📱", "Touch 'n Go"], ["📱", "DuitNow"]
+      ];
+      // [code, الاسم, العلم, العملة, سعر الدولار التقريبي, طرق الدفع الشائعة (أسماء فقط — الأدمن يضيف الحساب)]
+      const DEFAULT_COUNTRY_DEFS = [
+        ["SA", "السعودية", "🇸🇦", "SAR", 3.75, ["mada", "STC Pay", "Apple Pay", "بنك الراجحي", "تحويل بنكي", "urpay"]],
+        ["AE", "الإمارات", "🇦🇪", "AED", 3.67, ["Apple Pay", "Careem Pay", "Emirates NBD", "تحويل بنكي"]],
+        ["KW", "الكويت", "🇰🇼", "KWD", 0.31, ["KNET", "Wamd", "تحويل بنكي"]],
+        ["QA", "قطر", "🇶🇦", "QAR", 3.64, ["Fawran", "Apple Pay", "تحويل بنكي"]],
+        ["BH", "البحرين", "🇧🇭", "BHD", 0.376, ["BenefitPay", "تحويل بنكي"]],
+        ["OM", "عُمان", "🇴🇲", "OMR", 0.385, ["Thawani", "تحويل بنكي"]],
+        ["EG", "مصر", "🇪🇬", "EGP", 48, ["فودافون كاش", "انستا باي InstaPay", "فوري Fawry", "اتصالات كاش", "أورنج كاش", "تحويل بنكي"]],
+        ["JO", "الأردن", "🇯🇴", "JOD", 0.71, ["CliQ", "Zain Cash", "Orange Money", "تحويل بنكي"]],
+        ["IQ", "العراق", "🇮🇶", "IQD", 1310, ["Zain Cash", "FastPay", "Qi Card", "FIB", "AsiaHawala"]],
+        ["LB", "لبنان", "🇱🇧", "USD", 1, ["OMT", "Whish Money", "Western Union"]],
+        ["PS", "فلسطين", "🇵🇸", "ILS", 3.7, ["Jawwal Pay", "PalPay", "تحويل بنكي"]],
+        ["SY", "سوريا", "🇸🇾", "USD", 1, ["شام كاش", "Western Union"]],
+        ["YE", "اليمن", "🇾🇪", "YER", 250, ["كريمي Kuraimi", "جوالي Jawaly", "Western Union"]],
+        ["SD", "السودان", "🇸🇩", "SDG", 600, ["بنكك Bankak", "MyCashi"]],
+        ["LY", "ليبيا", "🇱🇾", "LYD", 4.8, ["تحويل بنكي", "Western Union"]],
+        ["TN", "تونس", "🇹🇳", "TND", 3.1, ["D17", "Flouci", "تحويل بنكي"]],
+        ["DZ", "الجزائر", "🇩🇿", "DZD", 135, ["BaridiMob", "CCP بريد الجزائر"]],
+        ["MA", "المغرب", "🇲🇦", "MAD", 10, ["CIH", "Wafacash", "Cash Plus", "Orange Money"]],
+        ["TR", "تركيا", "🇹🇷", "TRY", 40, ["Papara", "EFT / Havale", "Ininal"]],
+        ["US", "أمريكا", "🇺🇸", "USD", 1, ["Zelle", "Cash App", "Venmo", "PayPal", "Apple Pay"]],
+        ["CA", "كندا", "🇨🇦", "CAD", 1.4, ["Interac e-Transfer", "PayPal"]],
+        ["GB", "بريطانيا", "🇬🇧", "GBP", 0.78, ["تحويل بنكي", "Revolut", "PayPal"]],
+        ["DE", "ألمانيا", "🇩🇪", "EUR", 0.92, ["SEPA تحويل", "PayPal", "Revolut", "Wise"]],
+        ["FR", "فرنسا", "🇫🇷", "EUR", 0.92, ["SEPA تحويل", "PayPal", "Revolut", "Wise"]],
+        ["ES", "إسبانيا", "🇪🇸", "EUR", 0.92, ["SEPA تحويل", "PayPal", "Revolut", "Wise"]],
+        ["IT", "إيطاليا", "🇮🇹", "EUR", 0.92, ["SEPA تحويل", "PayPal", "Revolut", "Wise"]],
+        ["NL", "هولندا", "🇳🇱", "EUR", 0.92, ["SEPA تحويل", "PayPal", "Revolut", "Wise"]],
+        ["AU", "أستراليا", "🇦🇺", "AUD", 1.55, ["تحويل بنكي", "PayPal"]],
+        ["IN", "الهند", "🇮🇳", "INR", 84, ["UPI", "Paytm", "PhonePe"]],
+        ["PK", "باكستان", "🇵🇰", "PKR", 280, ["JazzCash", "Easypaisa"]],
+        ["ID", "إندونيسيا", "🇮🇩", "IDR", 16000, ["GoPay", "OVO", "DANA"]],
+        ["MY", "ماليزيا", "🇲🇾", "MYR", 4.5, ["Touch 'n Go", "DuitNow"]],
+        ["XX", "دولة أخرى", "🌍", "USD", 1, ["PayPal", "Wise", "USDT (TRC20)"]]
+      ];
+      const DEFAULT_GLOBAL_METHODS = ["USDT (TRC20)", "PayPal", "Wise", "Bitcoin", "Binance Pay", "تحويل بنكي"];
+      function payIconFor(name) { const f = PAY_CATALOG.filter(function (x) { return x[1] === name; })[0]; return f ? f[0] : "💳"; }
+      function newMethod(name, icon) {
+        return { id: "m" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: name, icon: icon || payIconFor(name), details: "", link: "", enabled: false };
+      }
+      function defaultCountries() {
+        return DEFAULT_COUNTRY_DEFS.map(function (d) {
+          return { code: d[0], name: d[1], flag: d[2], currency: d[3], perStar: Number((STAR_USD * d[4]).toPrecision(4)), enabled: true, methods: d[5].map(function (n) { return newMethod(n); }) };
+        });
+      }
+      function countriesAll() {
+        const s = uiS();
+        if (Array.isArray(s.countries) && s.countries.length) return s.countries;
+        if (!countriesAll._d) countriesAll._d = defaultCountries();
+        return countriesAll._d;
+      }
+      function globalMethodsAll() {
+        const s = uiS();
+        if (Array.isArray(s.globalMethods)) return s.globalMethods;
+        if (!globalMethodsAll._d) globalMethodsAll._d = DEFAULT_GLOBAL_METHODS.map(function (n) { return newMethod(n); });
+        return globalMethodsAll._d;
+      }
+      function ensureCountriesSaved() {
+        const s = state.storeSettings;
+        if (!Array.isArray(s.countries) || !s.countries.length) s.countries = JSON.parse(JSON.stringify(countriesAll()));
+        if (!Array.isArray(s.globalMethods)) s.globalMethods = JSON.parse(JSON.stringify(globalMethodsAll()));
+      }
+      function myCountry() {
+        const code = state && state.currentUser && state.currentUser.country;
+        if (!code) return null;
+        const c = countriesAll().filter(function (x) { return x.code === code; })[0];
+        return c && c.enabled !== false ? c : null;
+      }
+      function countryGuess() {
+        try {
+          const lg = (navigator.language || "") + " " + ((navigator.languages || []).join(" "));
+          const m = lg.match(/-([A-Z]{2})/);
+          if (m && countriesAll().some(function (x) { return x.code === m[1]; })) return m[1];
+          const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+          const map = { "Asia/Riyadh": "SA", "Asia/Dubai": "AE", "Asia/Kuwait": "KW", "Asia/Qatar": "QA", "Asia/Bahrain": "BH", "Asia/Muscat": "OM", "Africa/Cairo": "EG", "Asia/Amman": "JO", "Asia/Baghdad": "IQ", "Asia/Beirut": "LB", "Europe/Berlin": "DE", "Europe/Paris": "FR", "Europe/London": "GB", "Europe/Istanbul": "TR", "Africa/Casablanca": "MA", "Africa/Algiers": "DZ", "Africa/Tunis": "TN", "Asia/Aden": "YE", "Africa/Khartoum": "SD", "Africa/Tripoli": "LY" };
+          return map[tz] || "";
+        } catch (_) { return ""; }
+      }
+      function fmtMoney(v) {
+        const d = v >= 100 ? 0 : v >= 1 ? 2 : 4;
+        return Number(v.toFixed(d)).toLocaleString("en-US", { maximumFractionDigits: d });
+      }
+      function localAmount(stars) { const c = myCountry(); return c ? (Number(stars) || 0) * (Number(c.perStar) || 0) : 0; }
+      function localTag(stars) {
+        const c = myCountry(); if (!c || !(Number(c.perStar) > 0)) return "";
+        return ' <span class="loloLocal" style="font-size:10px;color:var(--text-muted);font-weight:700;">≈ ' + fmtMoney(localAmount(stars)) + " " + escapeHtml(c.currency) + "</span>";
+      }
+      function updateCountryBtn() {
+        const b = document.getElementById("headerCountryBtn"); if (!b) return;
+        const c = myCountry();
+        b.textContent = c ? c.flag + " " + c.currency : "🌍";
+        b.title = c ? "الدولة: " + c.name : "اختر دولتك وعملتك";
+      }
+      function visibleMethodsFor(c) {
+        const own = (c && Array.isArray(c.methods) ? c.methods : []).filter(function (m) { return m.enabled && String(m.details || m.link || "").trim(); });
+        const gl = globalMethodsAll().filter(function (m) { return m.enabled && String(m.details || m.link || "").trim(); });
+        return own.map(function (m) { return Object.assign({ scope: "country" }, m); }).concat(gl.map(function (m) { return Object.assign({ scope: "global" }, m); }));
+      }
+      function openCountryModal() {
+        const cur = state.currentUser.country || countryGuess();
+        const list = countriesAll().filter(function (c) { return c.enabled !== false; });
+        openActionModal("🌍 الدولة والعملة",
+          '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">اختر دولتك: تتغير العملة المعروضة بجانب الأسعار، وتظهر لك طرق الدفع المتوفرة في بلدك.</div>' +
+          '<input type="text" id="ctryQ" class="input-field" placeholder="ابحث عن دولتك..." style="margin-bottom:8px;" />' +
+          '<div id="ctryList" style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;">' +
+          list.map(function (c) {
+            return '<button type="button" class="btn ' + (cur === c.code ? "btn-primary" : "btn-secondary") + '" data-pick-country="' + escapeHtml(c.code) + '" data-q="' + escapeHtml((c.name + " " + c.currency).toLowerCase()) + '" style="display:flex;justify-content:space-between;"><span>' + escapeHtml(c.flag + " " + c.name) + "</span><span dir=\"ltr\">" + escapeHtml(c.currency) + "</span></button>";
+          }).join("") + "</div>" +
+          (state.currentUser.country ? '<button type="button" class="btn btn-secondary btn-block" id="ctryClear" style="margin-top:8px;">❌ عرض الأسعار بالنجوم فقط</button>' : ""));
+        const q = document.getElementById("ctryQ");
+        if (q) q.addEventListener("input", function () {
+          const t = q.value.trim().toLowerCase();
+          document.querySelectorAll("#ctryList [data-pick-country]").forEach(function (b) { b.style.display = !t || b.getAttribute("data-q").indexOf(t) !== -1 ? "" : "none"; });
+        });
+        const clr = document.getElementById("ctryClear");
+        if (clr) clr.addEventListener("click", function () { state.currentUser.country = ""; saveState(); closeActionModal(); renderCurrentView(); });
+      }
+      function manualPayHtml(stars) {
+        const c = myCountry();
+        let h = '<div class="list-record" id="manualPayBox" style="margin-top:12px;"><strong style="font-size:13px;">🌍 الدفع بالعملة المحلية</strong>';
+        if (!c) {
+          return h + '<div style="font-size:12px;color:var(--text-muted);margin:6px 0;">اختر دولتك لتظهر لك طرق الدفع المناسبة لبلدك.</div><button type="button" class="btn btn-secondary btn-block" data-open-country>🌍 اختيار الدولة</button></div>';
+        }
+        const ms = visibleMethodsFor(c);
+        h += '<div style="font-size:12px;margin:6px 0;">' + escapeHtml(c.flag + " " + c.name) + ' — المبلغ لباقة <b>' + stars + ' ⭐</b>: <b style="color:var(--star-gold);" dir="ltr">' + fmtMoney(localAmount(stars)) + " " + escapeHtml(c.currency) + '</b> <button type="button" class="btn btn-secondary btn-sm" data-open-country>تغيير</button></div>';
+        if (!ms.length) return h + '<div style="font-size:12px;color:var(--text-muted);">لا توجد طرق دفع محلية مفعّلة لبلدك الآن. استخدم نجوم تيليجرام (الخطوة أعلاه) أو تواصل مع الدعم الفني.</div></div>';
+        const sel = state.ui.payMethodId;
+        h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' + ms.map(function (m) {
+          return '<button type="button" class="btn ' + (sel === m.id ? "btn-primary" : "btn-secondary") + ' btn-sm" data-pay-method="' + escapeHtml(m.id) + '">' + escapeHtml((m.icon || "💳") + " " + m.name) + "</button>";
+        }).join("") + "</div>";
+        const m = ms.filter(function (x) { return x.id === sel; })[0];
+        if (m) {
+          h += '<div class="list-record" style="background:rgba(0,0,0,0.25);"><div style="font-size:11px;color:var(--text-muted);">طريقة الدفع: ' + escapeHtml(m.name) + '</div>' +
+            '<div style="font-size:12px;white-space:pre-wrap;line-height:1.8;margin:6px 0;" dir="auto">' + escapeHtml(m.details || "") + "</div>" +
+            (m.link ? '<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(m.link) + '">🔗 فتح رابط الدفع</a>' : "") + "</div>" +
+            '<div style="font-size:11px;color:var(--text-muted);margin:8px 0 4px;">بعد التحويل أدخل رقم العملية أو اسم المُحوِّل ليتم التأكيد:</div>' +
+            '<input type="text" id="payRef" class="input-field" placeholder="رقم العملية / اسم المحوّل / آخر 4 أرقام" />' +
+            '<button type="button" class="btn btn-primary btn-block" id="paySendBtn" style="margin-top:8px;">📨 إرسال إثبات الدفع (' + fmtMoney(localAmount(stars)) + " " + escapeHtml(c.currency) + ")</button>" +
+            '<div style="font-size:10px;color:var(--text-muted);margin-top:6px;text-align:center;">تُضاف النجوم لرصيدك بعد تأكيد الأدمن للتحويل.</div>';
+        }
+        return h + "</div>";
+      }
+      document.addEventListener("click", function (e) {
+        const t = e.target; if (!t || !t.closest) return;
+        let el;
+        if ((el = t.closest("#headerCountryBtn, [data-open-country]"))) { e.preventDefault(); openCountryModal(); return; }
+        if ((el = t.closest("[data-pick-country]"))) {
+          const code = el.getAttribute("data-pick-country");
+          state.currentUser.country = code; state.ui.payMethodId = "";
+          saveState(); closeActionModal(); showToast("تم اختيار الدولة والعملة ✅", "success");
+          renderCurrentView(); return;
+        }
+        if ((el = t.closest("[data-pay-method]"))) {
+          state.ui.payMethodId = el.getAttribute("data-pay-method");
+          if (document.getElementById("topUpModalRoot")) openTopUpModal();
+          return;
+        }
+        if (t.closest("#paySendBtn")) {
+          const c = myCountry(); if (!c) return;
+          const m = visibleMethodsFor(c).filter(function (x) { return x.id === state.ui.payMethodId; })[0];
+          const ref = String((document.getElementById("payRef") || {}).value || "").trim();
+          if (!m) { showToast("اختر طريقة الدفع", "error"); return; }
+          if (ref.length < 3) { showToast("اكتب رقم العملية أو اسم المحوّل", "error"); return; }
+          const tgId = state.currentUser.telegramId || (state.telegramGate && state.telegramGate.enteredTelegramId) || "";
+          if (!normalizeTelegramId(tgId)) { showToast("سجّل Telegram ID أولاً", "error"); return; }
+          const stars = Number(state.ui.selectedTopUpPackage) || 100;
+          state.topUpRequests.unshift({
+            id: "TOP-" + Math.floor(100000 + Math.random() * 900000),
+            telegramName: state.currentUser.telegram || (state.telegramGate && state.telegramGate.enteredHandle) || state.currentUser.name || "—",
+            telegramId: tgId, botId: TELEGRAM_BOT_ID, stars: stars,
+            status: "بانتظار التأكيد", method: "manual", methodName: m.name, country: c.code, currency: c.currency,
+            amountLocal: Number(localAmount(stars).toFixed(4)), reference: ref,
+            createdAt: new Date().toLocaleString("ar-EG"), createdTs: Date.now(), botUrl: TELEGRAM_BOT_URL
+          });
+          saveState(); showToast("تم إرسال إثبات الدفع — بانتظار تأكيد الأدمن ✅", "success");
+          openTopUpModal(); return;
+        }
+      });
+
+      /* ---- لوحة الأدمن: الدول والدفع ---- */
+      function renderCountriesAdminHtml() {
+        const cs = countriesAll();
+        const sel = state.ui.admCountry || (cs[0] && cs[0].code) || "";
+        const isGlobal = sel === "__global";
+        const c = isGlobal ? null : cs.filter(function (x) { return x.code === sel; })[0] || cs[0];
+        const methods = isGlobal ? globalMethodsAll() : (c ? c.methods || [] : []);
+        let h = '<strong style="font-size:14px;color:var(--admin-orange-bright);">🌍 الدول والعملات وطرق الدفع</strong>' +
+          '<div style="font-size:11px;color:var(--text-muted);margin:4px 0 8px;line-height:1.8;">لكل دولة: العملة وسعر النجمة بتلك العملة، وطرق الدفع المحلية (اكتب فيها رقم حسابك أو محفظتك أو رابط الدفع وتعليمات التحويل). الزبون يحوّل لك ثم تؤكد الشحن من «طلبات الشحن». طريقة بدون بيانات تبقى مخفية عن الزبائن.</div>' +
+          '<select id="ctryAdmSel" class="select-field"><option value="__global"' + (isGlobal ? " selected" : "") + '>🌐 طرق عامة لكل الدول</option>' +
+          cs.map(function (x) { return '<option value="' + escapeHtml(x.code) + '"' + (!isGlobal && c && c.code === x.code ? " selected" : "") + ">" + escapeHtml(x.flag + " " + x.name + " (" + x.currency + ")") + (x.enabled === false ? " — مخفية" : "") + "</option>"; }).join("") + "</select>";
+        if (!isGlobal && c) {
+          h += '<div class="list-record" style="margin-top:8px;"><div class="form-row-2">' +
+            '<div><label class="field-label">اسم الدولة</label><input id="ctryName" class="input-field" value="' + escapeHtml(c.name) + '" /></div>' +
+            '<div><label class="field-label">العلم</label><input id="ctryFlag" class="input-field" value="' + escapeHtml(c.flag) + '" /></div></div>' +
+            '<div class="form-row-2"><div><label class="field-label">رمز العملة (مثل SAR)</label><input id="ctryCur" class="input-field" dir="ltr" value="' + escapeHtml(c.currency) + '" /></div>' +
+            '<div><label class="field-label">سعر النجمة الواحدة بهذه العملة</label><input id="ctryRate" type="number" step="any" min="0" class="input-field" dir="ltr" value="' + Number(c.perStar) + '" /></div></div>' +
+            '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px;"><input type="checkbox" id="ctryEnabled"' + (c.enabled !== false ? " checked" : "") + ' /> تظهر للزبائن</label></div>';
+        }
+        h += '<div style="margin-top:8px;"><strong style="font-size:13px;">' + (isGlobal ? "الطرق العامة" : "طرق الدفع في " + escapeHtml(c ? c.name : "")) + " (" + methods.length + ')</strong></div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">' +
+          methods.map(function (m, i) {
+            return '<div class="list-record" data-pm="' + i + '"><div style="display:flex;gap:6px;align-items:center;">' +
+              '<input type="checkbox" data-pm-f="enabled"' + (m.enabled ? " checked" : "") + ' title="تفعيل" />' +
+              '<input class="input-field" data-pm-f="icon" value="' + escapeHtml(m.icon || "") + '" style="width:56px;" />' +
+              '<input class="input-field" data-pm-f="name" value="' + escapeHtml(m.name) + '" />' +
+              '<button type="button" class="btn btn-danger btn-sm" data-pm-del="' + i + '">🗑️</button></div>' +
+              '<label class="field-label">بيانات الدفع وتعليمات التحويل (رقم الحساب / IBAN / رقم المحفظة / الاسم)</label>' +
+              '<textarea class="textarea-field" rows="3" data-pm-f="details" placeholder="مثال: STC Pay: 05XXXXXXXX باسم ..." >' + escapeHtml(m.details || "") + '</textarea>' +
+              '<label class="field-label">رابط دفع (اختياري)</label><input class="input-field" dir="ltr" data-pm-f="link" value="' + escapeHtml(m.link || "") + '" placeholder="https://..." /></div>';
+          }).join("") + "</div>" +
+          '<div class="form-row-2" style="margin-top:8px;"><select id="pmCatalog" class="select-field"><option value="">+ إضافة من القائمة الجاهزة…</option>' +
+          PAY_CATALOG.map(function (x, i) { return '<option value="' + i + '">' + escapeHtml(x[0] + " " + x[1]) + "</option>"; }).join("") + '</select>' +
+          '<div style="display:flex;gap:6px;"><input id="pmCustom" class="input-field" placeholder="أو اكتب اسم طريقة جديدة" /><button type="button" class="btn btn-secondary btn-sm" id="pmAddBtn">➕</button></div></div>' +
+          '<button type="button" class="btn btn-success btn-block" id="ctrySaveBtn" style="margin-top:10px;">💾 حفظ التعديلات</button>' +
+          '<div class="list-record" style="margin-top:12px;"><strong style="font-size:13px;">➕ إضافة دولة جديدة</strong><div class="form-row-2">' +
+          '<input id="ncName" class="input-field" placeholder="اسم الدولة" /><input id="ncFlag" class="input-field" placeholder="العلم 🏳️" /></div><div class="form-row-2">' +
+          '<input id="ncCur" class="input-field" dir="ltr" placeholder="العملة مثل SAR" /><input id="ncRate" type="number" step="any" class="input-field" dir="ltr" placeholder="سعر النجمة بالعملة" /></div>' +
+          '<button type="button" class="btn btn-secondary btn-block" id="ncAddBtn" style="margin-top:6px;">إضافة الدولة</button>' +
+          (!isGlobal && c ? '<button type="button" class="btn btn-danger btn-block" id="ctryDelBtn" style="margin-top:6px;">🗑️ حذف دولة «' + escapeHtml(c.name) + '»</button>' : "") + "</div>";
+        return h;
+      }
+      function bindCountriesAdmin() {
+        const selEl = document.getElementById("ctryAdmSel");
+        if (!selEl) return;
+        const cur = function () {
+          ensureCountriesSaved();
+          const s = state.storeSettings, v = state.ui.admCountry || selEl.value;
+          return v === "__global" ? { global: true, methods: s.globalMethods } : { c: s.countries.filter(function (x) { return x.code === v; })[0] || s.countries[0] };
+        };
+        const collect = function () {
+          const o = cur();
+          const methods = o.global ? o.methods : (o.c ? o.c.methods : []);
+          document.querySelectorAll("[data-pm]").forEach(function (row) {
+            const m = methods[Number(row.getAttribute("data-pm"))]; if (!m) return;
+            row.querySelectorAll("[data-pm-f]").forEach(function (f) {
+              const k = f.getAttribute("data-pm-f"); m[k] = f.type === "checkbox" ? f.checked : f.value;
+            });
+          });
+          if (!o.global && o.c) {
+            const g = function (id) { const e = document.getElementById(id); return e ? e.value : ""; };
+            o.c.name = g("ctryName").trim() || o.c.name; o.c.flag = g("ctryFlag").trim() || o.c.flag;
+            o.c.currency = g("ctryCur").trim().toUpperCase() || o.c.currency;
+            const r = Number(g("ctryRate")); if (r > 0) o.c.perStar = r;
+            const en = document.getElementById("ctryEnabled"); if (en) o.c.enabled = en.checked;
+          }
+          return o;
+        };
+        selEl.addEventListener("change", function () { state.ui.admCountry = selEl.value; renderCurrentView(); });
+        const on = function (id, fn) { const e = document.getElementById(id); if (e) e.addEventListener("click", function () { if (requireOwner()) fn(); }); };
+        on("ctrySaveBtn", function () { collect(); saveState(); showToast("تم الحفظ وتحديثه للجميع ✅", "success"); renderCurrentView(); });
+        on("pmAddBtn", function () {
+          const o = collect(); const methods = o.global ? o.methods : o.c.methods;
+          const cat = document.getElementById("pmCatalog").value, custom = document.getElementById("pmCustom").value.trim();
+          if (cat !== "") methods.push(newMethod(PAY_CATALOG[Number(cat)][1], PAY_CATALOG[Number(cat)][0]));
+          else if (custom) methods.push(newMethod(custom));
+          else { showToast("اختر طريقة أو اكتب اسمها", "error"); return; }
+          saveState(); renderCurrentView();
+        });
+        document.querySelectorAll("[data-pm-del]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            if (!requireOwner()) return;
+            const o = collect(); const methods = o.global ? o.methods : o.c.methods;
+            methods.splice(Number(b.getAttribute("data-pm-del")), 1); saveState(); renderCurrentView();
+          });
+        });
+        on("ncAddBtn", function () {
+          const g = function (id) { return String((document.getElementById(id) || {}).value || "").trim(); };
+          const name = g("ncName"), cur2 = g("ncCur").toUpperCase(), rate = Number(g("ncRate"));
+          if (!name || !cur2 || !(rate > 0)) { showToast("اكتب الاسم والعملة وسعر النجمة", "error"); return; }
+          ensureCountriesSaved();
+          const code = "C" + Date.now().toString(36).toUpperCase();
+          state.storeSettings.countries.push({ code: code, name: name, flag: g("ncFlag") || "🏳️", currency: cur2, perStar: rate, enabled: true, methods: [] });
+          state.ui.admCountry = code; saveState(); showToast("تمت إضافة الدولة", "success"); renderCurrentView();
+        });
+        on("ctryDelBtn", function () {
+          const o = cur(); if (!o.c) return;
+          state.storeSettings.countries = state.storeSettings.countries.filter(function (x) { return x !== o.c; });
+          state.ui.admCountry = ""; saveState(); showToast("تم حذف الدولة", "success"); renderCurrentView();
+        });
+      }
+
       function cartKey(c) { return String(c.productId) + "|" + String(c.size || ""); }
 
       function renderCurrentView() {
@@ -9009,6 +9323,7 @@
           applyContentProtection();
           applyThemeColors();
           applyUiCustomizations();
+          try { updateCountryBtn(); } catch (_) {}
           syncMandatoryAnnouncementModal();
 
           const hasHandle = Boolean(state.telegramGate && state.telegramGate.enteredHandle);
