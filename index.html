@@ -9242,7 +9242,7 @@
         if (m) {
           h += '<div class="list-record" style="background:rgba(0,0,0,0.25);"><div style="font-size:11px;color:var(--text-muted);">طريقة الدفع: ' + escapeHtml(m.name) + '</div>' +
             '<div style="font-size:12px;white-space:pre-wrap;line-height:1.8;margin:6px 0;" dir="auto">' + escapeHtml(m.details || "") + "</div>" +
-            (m.link ? '<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(m.link) + '">🔗 فتح رابط الدفع</a>' : "") + "</div>" +
+            (m.link ? '<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(/paypal\.me\/[^\/?#]+\/?$/i.test(m.link) && amt > 0 && code ? m.link.replace(/\/$/, "") + "/" + Number(amt.toFixed(2)) + code : m.link) + '">🔗 فتح رابط الدفع (' + fmtMoney(amt) + " " + escapeHtml(code) + ")</a>" : "") + "</div>" +
             '<div style="font-size:11px;color:var(--text-muted);margin:8px 0 4px;">بعد التحويل أدخل رقم العملية أو اسم المُحوِّل ليتم التأكيد:</div>' +
             '<input type="text" id="payRef" class="input-field" placeholder="رقم العملية / اسم المحوّل / آخر 4 أرقام" />' +
             '<button type="button" class="btn btn-primary btn-block" id="paySendBtn" style="margin-top:8px;">📨 إرسال إثبات الدفع (' + fmtMoney(amt) + " " + escapeHtml(code) + ")</button>" +
