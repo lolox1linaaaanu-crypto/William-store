@@ -4558,9 +4558,9 @@
                     "</div>" +
                     '<div class="product-body">' +
                     '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
-                    '<span class="badge badge-star">' +
+                    (prodIsFree(p) ? '<span class="badge badge-star" data-notr>' + freeTxt(p.priceStars) + "</span>" : '<span class="badge badge-star">' +
                     (Number(p.priceStars) || 0) +
-                    " ⭐</span>" + localTag(Number(p.priceStars) || 0) +
+                    " ⭐</span>") +
                     tierBadge +
                     planBadge +
                     "</div>" +
@@ -4939,7 +4939,7 @@
             claimed.push(nextDay);
             state.tasks.dailyClaimedDays = claimed;
             state.tasks.dailyLastClaim = today;
-            state.currentUser.stars = (Number(state.currentUser.stars) || 0) + reward;
+            state.currentUser.freeStars = (Number(state.currentUser.freeStars) || 0) + reward;
             state.starsStats.distributed = (Number(state.starsStats.distributed) || 0) + reward;
             saveState();
             showToast("اليوم " + nextDay + ": حصلت على " + reward + " ⭐", "success");
@@ -4977,7 +4977,7 @@
             if ((Number(state.tasks.invitedFriends) || 0) < target || state.tasks.invitedRewardClaimed) return;
             const reward = getInviteRewardStars();
             state.tasks.invitedRewardClaimed = true;
-            state.currentUser.stars = (Number(state.currentUser.stars) || 0) + reward;
+            state.currentUser.freeStars = (Number(state.currentUser.freeStars) || 0) + reward;
             state.starsStats.distributed = (Number(state.starsStats.distributed) || 0) + reward;
             saveState();
             showToast("تم تحديث الرصيد (+" + reward + " نجوم ⭐)", "success");
@@ -4991,7 +4991,7 @@
             if (!state.tasks.firstPurchaseDone || state.tasks.firstPurchaseRewardClaimed) return;
             const reward = getFirstBuyRewardStars();
             state.tasks.firstPurchaseRewardClaimed = true;
-            state.currentUser.stars = (Number(state.currentUser.stars) || 0) + reward;
+            state.currentUser.freeStars = (Number(state.currentUser.freeStars) || 0) + reward;
             state.starsStats.distributed = (Number(state.starsStats.distributed) || 0) + reward;
             saveState();
             showToast("تم تحديث الرصيد (+" + reward + " نجوم ⭐)", "success");
@@ -5008,7 +5008,7 @@
             if (!task || task.completed) return;
             task.completed = true;
             const reward = Number(task.reward) || 0;
-            state.currentUser.stars = (Number(state.currentUser.stars) || 0) + reward;
+            state.currentUser.freeStars = (Number(state.currentUser.freeStars) || 0) + reward;
             state.starsStats.distributed = (Number(state.starsStats.distributed) || 0) + reward;
             saveState();
             showToast("تم إتمام المهمة (" + reward + " نجمة ⭐)", "success");
@@ -5030,13 +5030,15 @@
             return {
               ...cItem,
               product: prod,
+              isFree: prodIsFree(prod),
               lineStars: (Number(prod.priceStars) || 0) * (Number(cItem.qty) || 1)
             };
           })
           .filter(Boolean);
 
+        const freeSub = cartItems.reduce(function (sum, item) { return sum + (item.isFree ? item.lineStars : 0); }, 0);
         const subtotalStars = cartItems.reduce(function (sum, item) {
-          return sum + item.lineStars;
+          return sum + (item.isFree ? 0 : item.lineStars);
         }, 0);
 
         const foundCode = getUsableCoupon(state.appliedDiscountCode);
@@ -5063,9 +5065,9 @@
                       ? ' <span class="badge badge-vip">' + PLAN_LABELS[item.product.plan] + "</span>"
                       : "") +
                     "</strong>" +
-                    '<span class="badge badge-star">' +
+                    (item.isFree ? '<span class="badge badge-star" data-notr>' + freeTxt(item.lineStars) + "</span>" : '<span class="badge badge-star">' +
                     item.lineStars +
-                    " ⭐</span>" +
+                    " ⭐</span>") +
                     "</div>" +
                     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">' +
                     '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -5094,7 +5096,7 @@
           '<h2 class="section-title">سلة المشتريات</h2>' +
           '<span class="badge badge-star">رصيدك: ' +
           (Number(state.currentUser.stars) || 0) +
-          " ⭐</span>" +
+          " ⭐</span>" + (freeBal() > 0 || freeSub > 0 ? ' <span class="badge badge-star" data-notr>🎁 ' + freeBal() + " نجمة مجانية</span>" : "") +
           "</div>" +
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
           itemsHtml +
@@ -5108,6 +5110,7 @@
           '" placeholder="أدخل كود الخصم" />' +
           '<button type="button" class="btn btn-secondary btn-sm" id="applyDiscountBtn">تطبيق</button>' +
           "</div>" +
+          (freeSub > 0 ? '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>🎁 منتجات النجوم المجانية:</span><span data-notr>' + freeTxt(freeSub) + "</span></div>" : "") +
           '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>المجموع الفرعي:</span><span>' +
           subtotalStars +
           " ⭐</span></div>" +
@@ -5131,9 +5134,9 @@
           '</div>' +
           '<button type="button" class="btn btn-primary btn-block" id="checkoutStarsBtn" ' +
           (cartItems.length === 0 ? "disabled" : "") +
-          ">⭐ إتمام الشراء بالنجوم (" +
-          finalStars +
-          " ⭐)</button>" +
+          "><span data-notr>" + (activeCur() ? "🛒 إتمام الشراء" : "⭐ إتمام الشراء بالنجوم") + "</span> (" +
+          (finalStars > 0 || freeSub === 0 ? finalStars + " ⭐" : "") + (finalStars > 0 && freeSub > 0 ? " + " : "") + (freeSub > 0 ? freeTxt(freeSub) : "") +
+          ")</button>" +
           "</section>"
         );
       }
@@ -5233,6 +5236,7 @@
                   size: cItem.size || "",
                   qty: Number(cItem.qty) || 1,
                   priceStars: Number(prod.priceStars) || 0,
+                  free: prodIsFree(prod),
                   plan: prod.plan && PLAN_DAYS[prod.plan] ? prod.plan : "ONCE",
                   tgFileId: prod.tgFileId || "",
                   tgKind: prod.tgKind || ""
@@ -5257,7 +5261,10 @@
             }
 
             const subtotal = cartItems.reduce(function (s, i) {
-              return s + i.priceStars * i.qty;
+              return s + (i.free ? 0 : i.priceStars * i.qty);
+            }, 0);
+            const freeTotal = cartItems.reduce(function (s, i) {
+              return s + (i.free ? i.priceStars * i.qty : 0);
             }, 0);
             const codeObj = getUsableCoupon(state.appliedDiscountCode);
             const discountAmount = couponDiscountStars(codeObj, subtotal);
@@ -5277,7 +5284,18 @@
               return;
             }
 
-            state.currentUser.stars = Number(state.currentUser.stars) - finalStars;
+            let freeLeft = freeTotal, paidExtra = 0;
+            if (freeTotal > 0) {
+              const useFree = Math.min(freeBal(), freeTotal);
+              freeLeft = freeTotal - useFree;
+              if (freeLeft > 0 && (Number(state.currentUser.stars) || 0) - finalStars < freeLeft) {
+                showToast("رصيد النجوم المجانية غير كافٍ (" + freeTxt(freeBal()) + " متوفر، المطلوب " + freeTxt(freeTotal) + ")", "error");
+                return;
+              }
+              state.currentUser.freeStars = freeBal() - useFree;
+              paidExtra = freeLeft;
+            }
+            state.currentUser.stars = Number(state.currentUser.stars) - finalStars - paidExtra;
             state.starsStats.used = (Number(state.starsStats.used) || 0) + finalStars;
 
             cartItems.forEach(function (ci) {
@@ -5326,7 +5344,7 @@
               discountPercent: pct,
               couponCode: codeObj ? String(codeObj.code).toUpperCase() : "",
               discountStars: subtotal - finalStars,
-              finalStars: finalStars,
+              finalStars: finalStars, freeStarsTotal: freeTotal, freeOnly: finalStars === 0 && freeTotal > 0,
               currency: activeCur() ? activeCur().code : "", perStar: activeCur() ? activeCur().perStar : 0,
               status: "مدفوعة",
               paymentStatus: "ناجح",
@@ -6374,7 +6392,7 @@
           "</div>" +
           '<div class="form-row-2" style="margin-top:6px;">' +
           '<div><label class="field-label">نوع البيع</label><select class="select-field" id="admPP_' + id + '">' + planOptionsHtml(plan) + "</select></div>" +
-          '<div><label class="field-label">السعر (€ يورو)</label><input type="number" min="0" step="any" class="input-field" id="admPS_' + id + '" value="' + Number((Number(p.priceBase) > 0 ? Number(p.priceBase) : (Number(p.priceStars) || 0) * starBaseVal()).toFixed(2)) + '" /></div>' +
+          '<div><label class="field-label">' + (prodIsFree(p) ? "السعر (🎁 نجوم مجانية)" : "السعر (€ يورو)") + '</label><input type="number" min="0" step="any" class="input-field" id="admPS_' + id + '" value="' + (prodIsFree(p) ? Number(p.priceStars || 0) : Number((Number(p.priceBase) > 0 ? Number(p.priceBase) : (Number(p.priceStars) || 0) * starBaseVal()).toFixed(2))) + '" /></div>' +
           "</div>" +
           '<div class="form-row-2" style="margin-top:6px;">' +
           '<div><label class="field-label">⬇️ رسوم تحميل خاصة (فارغ = الافتراضي)</label><input type="number" min="0" class="input-field" id="admPD_' + id + '" value="' +
@@ -6789,7 +6807,7 @@
             '<strong style="font-size:14px;color:var(--admin-orange-bright);">إضافة منتج جديد (صورة أو فيديو من الهاتف)</strong>' +
             '<div><label class="field-label">اسم المنتج *</label><input type="text" id="admProdName" class="input-field" placeholder="اسم المنتج" /></div>' +
             '<div class="form-row-2">' +
-            '<div><label class="field-label">السعر (€ يورو) *</label><input type="number" id="admProdStars" class="input-field" value="10" min="0" step="any" /></div>' +
+            '<div><label class="field-label">السعر (€ يورو — أو نجوم 🎁 إذا القسم مجاني) *</label><input type="number" id="admProdStars" class="input-field" value="10" min="0" step="any" /></div>' +
             '<div><label class="field-label">المخزون</label><input type="number" id="admProdStock" class="input-field" value="50" min="0" /></div>' +
             "</div>" +
             '<div class="form-row-2">' +
@@ -6857,6 +6875,7 @@
                       '<div class="form-row-2" style="margin-top:6px;">' +
                       '<div><label class="field-label">👁️ المشاهدات</label><input type="number" min="0" class="input-field" id="admCV_' + escapeHtml(c.id) + '" value="' + Number(c.views || 0) + '" /></div>' +
                       '<div><label class="field-label">❤️ الإعجابات</label><input type="number" min="0" class="input-field" id="admCL_' + escapeHtml(c.id) + '" value="' + Number(c.likes || 0) + '" /></div></div>' +
+                      '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:6px;"><input type="checkbox" data-adm-cat-free="' + escapeHtml(c.id) + '"' + (c.freeStars ? " checked" : "") + ' /> 🎁 قسم النجوم المجانية (أسعار منتجاته بالنجوم وتنشترى من نجوم المهام)</label>' +
                       '<div style="margin-top:6px;"><label class="field-label">📂 نقل هذا القسم داخل قسم آخر</label><select class="select-field" data-adm-cat-parent="' + escapeHtml(c.id) + '"><option value="">قسم رئيسي (بدون أب)</option>' + catOptionsHtml(catParentOf(c), c.id) + '</select></div>' +
                       '<div style="display:flex;gap:6px;margin-top:6px;">' +
                       '<button type="button" class="btn btn-warning btn-sm" data-adm-save-cat-stats="' + escapeHtml(c.id) + '">💾 حفظ الأرقام</button>' +
@@ -6871,6 +6890,7 @@
           bodyHtml =
             '<strong style="font-size:14px;color:var(--admin-orange-bright);">إنشاء قسم جديد + صورة + اشتراك شهري أو سنوي</strong>' +
             '<div><label class="field-label">اسم القسم *</label><input type="text" id="admCatName" class="input-field" placeholder="مثال: قسم الحصريات" /></div>' +
+            '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin:6px 0;"><input type="checkbox" id="admCatFree" /> 🎁 قسم النجوم المجانية (منتجاته بالنجوم المجانية بدل الفلوس)</label>' +
             '<div><label class="field-label">📂 داخل قسم (اختياري — اتركه فارغاً ليكون قسماً رئيسياً)</label><select id="admCatParent" class="select-field"><option value="">قسم رئيسي (بدون أب)</option>' + catOptionsHtml("", "") + '</select></div>' +
             '<div class="form-row-2">' +
             '<div><label class="field-label">نوع الدخول</label><select id="admCatAccess" class="select-field"><option value="FREE">مجاني</option><option value="PAID">مدفوع بالنجوم ⭐</option></select></div>' +
@@ -7481,7 +7501,8 @@
             if (!prod) return;
             prod.views = num("admPV_" + pid);
             prod.likes = num("admPL_" + pid);
-            prod.priceBase = num("admPS_" + pid); prod.priceStars = Math.round(prod.priceBase / starBaseVal());
+            if (prodIsFree(prod)) { prod.priceStars = Math.round(num("admPS_" + pid)); prod.priceBase = 0; }
+            else { prod.priceBase = num("admPS_" + pid); prod.priceStars = Math.round(prod.priceBase / starBaseVal()); }
             const planSel = document.getElementById("admPP_" + pid);
             prod.plan = planSel && PLAN_DAYS[planSel.value] ? planSel.value : "ONCE";
             const dlRaw = String(document.getElementById("admPD_" + pid)?.value || "").trim();
@@ -7711,7 +7732,9 @@
             if (state.ui.mediaBusy) { showToast("استنى لين يخلص رفع الفيديو", "error"); return; }
             const name = document.getElementById("admProdName")?.value.trim() || "";
             const priceBase = Number(document.getElementById("admProdStars")?.value) || 0;
-            const priceStars = Math.round(priceBase / starBaseVal());
+            const _fc = document.getElementById("admProdCat")?.value || "";
+            const _isFree = !!(_fc && catIsFree(catById(_fc)));
+            const priceStars = _isFree ? Math.round(priceBase) : Math.round(priceBase / starBaseVal());
             const stock = Number(document.getElementById("admProdStock")?.value) || 0;
             const categoryId = document.getElementById("admProdCat")?.value || "";
             const accessTier = document.getElementById("admProdTier")?.value || "ALL";
@@ -7725,7 +7748,7 @@
             const newProd = {
               id: "prod-" + Date.now(),
               name: name,
-              priceStars: priceStars, priceBase: priceBase,
+              priceStars: priceStars, priceBase: _isFree ? 0 : priceBase,
               stock: stock,
               categoryId: categoryId,
               accessTier: accessTier,
@@ -7835,6 +7858,7 @@
             state.categories.push({
               id: "cat-" + Date.now(),
               parentId: document.getElementById("admCatParent")?.value || "",
+              freeStars: !!(document.getElementById("admCatFree") || {}).checked,
               name: name,
               accessType: accessType,
               billingCycle: billingCycle,
@@ -7851,6 +7875,15 @@
           });
         }
 
+        document.querySelectorAll("[data-adm-cat-free]").forEach(function (cb) {
+          cb.addEventListener("change", function () {
+            if (!requireOwner()) return;
+            const c = catById(cb.getAttribute("data-adm-cat-free"));
+            if (!c) return;
+            c.freeStars = cb.checked;
+            saveState(); showToast(cb.checked ? "القسم صار قسم النجوم المجانية 🎁 — اكتب أسعار منتجاته بالنجوم" : "القسم صار بالفلوس الحقيقية", "success"); renderCurrentView();
+          });
+        });
         document.querySelectorAll("[data-adm-cat-parent]").forEach(function (sel) {
           sel.addEventListener("change", function () {
             if (!requireOwner()) return;
@@ -8907,7 +8940,7 @@
         const media = prod.mediaUrl && prod.mediaType !== "video"
           ? '<img src="' + escapeHtml(prod.mediaUrl) + '" alt="" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin-bottom:10px;" />' : "";
         let html = media +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><span class="badge badge-star">' + (Number(prod.priceStars) || 0) + ' ⭐</span>' + localTag(Number(prod.priceStars) || 0) +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + (prodIsFree(prod) ? '<span class="badge badge-star" data-notr>' + freeTxt(prod.priceStars) + '</span>' : '<span class="badge badge-star">' + (Number(prod.priceStars) || 0) + ' ⭐</span>') +
           (plan !== "ONCE" ? '<span class="badge badge-vip">' + PLAN_LABELS[plan] + "</span>" : "") +
           (prod.accessTier === "VIP" || prod.accessTier === "VIP+" ? '<span class="badge badge-vip">' + prod.accessTier + "</span>" : "") +
           (plan === "ONCE" ? '<span class="badge">المخزون: ' + (Number(prod.stock) || 0) + "</span>" : "") + "</div>" +
@@ -9128,6 +9161,21 @@
         return Number(v.toFixed(d)).toLocaleString("en-US", { maximumFractionDigits: d });
       }
       /* ---- نظام العملة: السعر الأساسي باليورو، والنجمة وحدة داخلية مخفية ---- */
+      function catIsFree(c) { let n = 0; while (c && n++ < 8) { if (c.freeStars) return true; c = catParentOf(c); } return false; }
+      function prodIsFree(p) { return !!(p && p.categoryId && catIsFree(catById(p.categoryId))); }
+      function freeBal() { return Math.max(0, Number(state.currentUser && state.currentUser.freeStars) || 0); }
+      function freeTxt(n) { return (Number(n) || 0) + " نجمة مجانية 🎁"; }
+      function migrateFreeSplit() {
+        try {
+          const u = state.currentUser; if (!u || u.freeSplit) return;
+          const tg = normalizeTelegramId(u.telegramId || (state.telegramGate && state.telegramGate.enteredTelegramId) || "");
+          let applied = 0;
+          if (tg) { try { applied = Number(localStorage.getItem("lolo_grant_applied_" + tg)) || 0; } catch (_) {} }
+          const st = Number(u.stars) || 0;
+          if (st > applied) { u.freeStars = (Number(u.freeStars) || 0) + (st - applied); u.stars = applied; }
+          u.freeSplit = true; saveState();
+        } catch (_) {}
+      }
       function starBaseVal() { const v = Number(uiS().starBase); return v > 0 ? v : 0.01; }
       function countryRate(c) {
         if (!c) return 1;
@@ -9149,6 +9197,7 @@
       function localAmount(stars) { return starsToLocal(stars); }
       function localTag() { return ""; }
       function amtStr(stars, order) {
+        if (order && order.freeOnly) return freeTxt(stars);
         if (order && order.currency && Number(order.perStar) > 0) return fmtMoney((Number(stars) || 0) * Number(order.perStar)) + " " + order.currency;
         const a = activeCur();
         if (a) return fmtMoney((Number(stars) || 0) * a.perStar) + " " + a.code;
@@ -9463,7 +9512,7 @@
           applyContentProtection();
           applyThemeColors();
           applyUiCustomizations();
-          try { updateCountryBtn(); setupCurrencyObserver(); scheduleCurrencyConvert(); } catch (_) {}
+          try { migrateFreeSplit(); updateCountryBtn(); setupCurrencyObserver(); scheduleCurrencyConvert(); } catch (_) {}
           syncMandatoryAnnouncementModal();
 
           const hasHandle = Boolean(state.telegramGate && state.telegramGate.enteredHandle);
