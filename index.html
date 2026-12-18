@@ -3870,7 +3870,7 @@
         totalRow("الإجمالي النهائي:", amtStr(m.finalTotal, order), { bold: true, big: true, color: invDesign.accent });
 
         section("معلومات الدفع");
-        row("طريقة الدفع", "Telegram Stars");
+        row("طريقة الدفع", order.paidVia === "PayPal" ? "PayPal" : "Telegram Stars");
         row("حالة الدفع", order.paymentStatus || "ناجح");
         row("رقم عملية الدفع", order.transactionId || order.id || "TXN-000000");
         section("تأكيد الفاتورة");
@@ -4001,7 +4001,7 @@
           '<div class="tot"><span>المجموع الفرعي:</span><b>' + amtStr(m.subtotal, order) + "</b></div>" +
           '<div class="tot"><span>الخصم' + (order.couponCode ? " (كود " + escapeHtml(order.couponCode) + ")" : "") + ':</span><b>' + amtStr(m.discount, order) + "</b></div>" +
           '<div class="tot fin"><span>الإجمالي النهائي:</span><span>' + amtStr(m.finalTotal, order) + "</span></div>" +
-          '<div class="t">معلومات الدفع</div><div>• طريقة الدفع: Telegram Stars</div><div>• حالة الدفع: ' + escapeHtml(order.paymentStatus || "ناجح") + "</div><div>• رقم العملية: " + escapeHtml(order.transactionId || order.id || "") + "</div>" +
+          '<div class="t">معلومات الدفع</div><div>• طريقة الدفع: ' + (order.paidVia === "PayPal" ? "PayPal" : "Telegram Stars") + '</div><div>• حالة الدفع: ' + escapeHtml(order.paymentStatus || "ناجح") + "</div><div>• رقم العملية: " + escapeHtml(order.transactionId || order.id || "") + "</div>" +
           '<p class="c" style="margin-top:18px"><b>' + escapeHtml(invDesign.footer) + '</b><br>' + escapeHtml(invDesign.brand) + ' — متجرك داخل تيليجرام</p>' +
           (invDesign.showChannel ? '<p class="c"><b>قناة المتجر:</b><br><span dir="ltr">' + escapeHtml(STORE_CHANNEL_URL) + "</span></p>" : "") +
           "</body></html>";
@@ -4078,7 +4078,7 @@
           "",
           "معلومات الدفع",
           "",
-          "* طريقة الدفع: Telegram Stars",
+          "* طريقة الدفع: " + (order.paidVia === "PayPal" ? "PayPal" : "Telegram Stars"),
           "* حالة الدفع: " + (order.paymentStatus || "ناجح"),
           "* رقم عملية الدفع: " + (order.transactionId || order.id || "TXN-000000"),
           "",
@@ -4148,7 +4148,7 @@
           '<div style="display:flex;justify-content:space-between;color:#6ee7b7;"><span>الخصم' + (order.couponCode ? " (كود " + escapeHtml(order.couponCode) + ")" : "") + ':</span><strong>' + amtStr(discountAmt, order) + "</strong></div>" +
           '<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:900;border-top:1px solid rgba(255,255,255,0.14);padding-top:6px;"><span>الإجمالي النهائي:</span><span style="color:var(--star-gold);">' + amtStr(finalTotal, order) + "</span></div>" +
           '<div class="invoice-section-title">معلومات الدفع</div>' +
-          "<div>• طريقة الدفع: <strong>Telegram Stars</strong></div>" +
+          "<div>• طريقة الدفع: <strong>" + (order.paidVia === "PayPal" ? "PayPal" : "Telegram Stars") + "</strong></div>" +
           "<div>• حالة الدفع: <strong>" + escapeHtml(order.paymentStatus || "ناجح") + "</strong></div>" +
           "<div>• رقم عملية الدفع: <strong>" + escapeHtml(order.transactionId || order.id || "TXN-000000") + "</strong></div>" +
           '<div class="invoice-section-title">تأكيد الفاتورة</div>' +
@@ -5137,11 +5137,234 @@
           "><span data-notr>" + (activeCur() ? "🛒 إتمام الشراء" : "⭐ إتمام الشراء بالنجوم") + "</span> (" +
           (finalStars > 0 || freeSub === 0 ? finalStars + " ⭐" : "") + (finalStars > 0 && freeSub > 0 ? " + " : "") + (freeSub > 0 ? freeTxt(freeSub) : "") +
           ")</button>" +
+          (cartItems.length > 0 && finalStars > 0 && freeSub === 0
+            ? '<div style="text-align:center;font-size:12px;color:var(--text-muted);margin:12px 0 8px;">— أو ادفع مباشرة بـ PayPal —</div>' +
+              '<div id="paypalButtons" dir="ltr" style="min-height:48px;"></div>' +
+              '<div id="paypalNote" style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:6px;">' + ppAmountText(finalStars) + "</div>"
+            : "") +
           "</section>"
         );
       }
 
+      /* ================= PayPal (دفع مباشر بالبطاقة/PayPal) ================= */
+      // استبدل هذا المعرّف بـ Client ID الخاص بك من PayPal (Sandbox للتجربة، Live للإطلاق).
+      const PAYPAL_CLIENT_ID = "BAAKCXTuWu_0_WcqM9Kxt6nGFkEXN742mAtnLrBkN_w63iq1FaBH-Qk-8b2tAF_w1K4T8tXjDuSKageHEg"; // Sandbox (تجريبي) - بدّله بـ Live قبل الإطلاق
+      const PAYPAL_CURRENCY = "EUR"; // السعر الأساسي للمتجر باليورو (النجمة = starBase يورو)
+      let paypalSdkPromise = null;
+      function ppAmount(stars) { return (Math.round((Number(stars) || 0) * starBaseVal() * 100) / 100).toFixed(2); }
+      function ppAmountText(stars) { return "سيتم خصم " + ppAmount(stars) + " " + PAYPAL_CURRENCY + " عبر PayPal (حسب سعر النجمة في المتجر)"; }
+      function loadPayPalSdk() {
+        if (window.paypal && window.paypal.Buttons) return Promise.resolve(window.paypal);
+        if (paypalSdkPromise) return paypalSdkPromise;
+        paypalSdkPromise = new Promise(function (resolve, reject) {
+          const sc = document.createElement("script");
+          sc.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(PAYPAL_CLIENT_ID) + "&currency=" + PAYPAL_CURRENCY + "&intent=capture";
+          sc.onload = function () { window.paypal ? resolve(window.paypal) : reject(new Error("no paypal")); };
+          sc.onerror = function () { paypalSdkPromise = null; reject(new Error("load failed")); };
+          document.head.appendChild(sc);
+        });
+        return paypalSdkPromise;
+      }
+      function renderPayPalButtons() {
+        const box = document.getElementById("paypalButtons");
+        if (!box) return;
+        loadPayPalSdk().then(function (paypal) {
+          const box2 = document.getElementById("paypalButtons");
+          if (!box2 || box2.getAttribute("data-rendered") === "1") return;
+          box2.setAttribute("data-rendered", "1");
+          paypal.Buttons({
+            style: { layout: "vertical", shape: "rect", label: "pay" },
+            onClick: function (data, actions) {
+              const chk = runCheckout(null, true);
+              return chk && chk.ok ? actions.resolve() : actions.reject();
+            },
+            createOrder: function (data, actions) {
+              const chk = runCheckout(null, true);
+              if (!chk || !chk.ok) return Promise.reject(new Error("invalid cart"));
+              return actions.order.create({
+                purchase_units: [{ description: "William Store", amount: { currency_code: PAYPAL_CURRENCY, value: ppAmount(chk.finalStars) } }]
+              });
+            },
+            onApprove: function (data, actions) {
+              return actions.order.capture().then(function (details) {
+                const unit = details && details.purchase_units && details.purchase_units[0];
+                const cap = unit && unit.payments && unit.payments.captures && unit.payments.captures[0];
+                const payer = details && details.payer && details.payer.email_address;
+                runCheckout({ id: (cap && cap.id) || details.id, payer: payer || "", amount: cap && cap.amount ? cap.amount.value + " " + cap.amount.currency_code : "" }, false);
+              });
+            },
+            onCancel: function () { showToast("تم إلغاء الدفع", "error"); },
+            onError: function () { showToast("حدث خطأ في PayPal، حاول مرة أخرى", "error"); }
+          }).render("#paypalButtons");
+        }).catch(function () {
+          const n = document.getElementById("paypalNote");
+          if (n) n.textContent = "تعذر تحميل PayPal، تحقق من الاتصال وأعد المحاولة";
+        });
+      }
+
+      function runCheckout(pp, dryRun) {
+            const cartItems = (state.cart || [])
+              .map(function (cItem) {
+                const prod = (state.products || []).find(function (p) {
+                  return p.id === cItem.productId;
+                });
+                if (!prod) return null;
+                return {
+                  productId: prod.id,
+                  name: prod.name + (cItem.size ? " — المقاس: " + cItem.size : ""),
+                  size: cItem.size || "",
+                  qty: Number(cItem.qty) || 1,
+                  priceStars: Number(prod.priceStars) || 0,
+                  free: prodIsFree(prod),
+                  plan: prod.plan && PLAN_DAYS[prod.plan] ? prod.plan : "ONCE",
+                  tgFileId: prod.tgFileId || "",
+                  tgKind: prod.tgKind || ""
+                };
+              })
+              .filter(Boolean);
+
+            if (cartItems.length === 0) return null;
+
+            const buyerEmail = String(state.currentUser && state.currentUser.email || "").trim();
+            const deliveryAddress = String(state.currentUser.address || "").trim();
+            const deliveryPhone = String(state.currentUser.phone || "").trim();
+            if (!state.currentUser || !state.currentUser.loggedIn || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) {
+              showToast("يجب تسجيل الدخول وتسجيل بريد إلكتروني صحيح قبل الشراء", "error");
+              openEmailOtpModal();
+              return null;
+            }
+            if (deliveryAddress.length < 10 || deliveryPhone.length < 6) {
+              showToast("سجّل عنوان التوصيل ورقم الهاتف أولاً", "error");
+              openDeliveryInfoModal();
+              return null;
+            }
+
+            const subtotal = cartItems.reduce(function (s, i) {
+              return s + (i.free ? 0 : i.priceStars * i.qty);
+            }, 0);
+            const freeTotal = cartItems.reduce(function (s, i) {
+              return s + (i.free ? i.priceStars * i.qty : 0);
+            }, 0);
+            const codeObj = getUsableCoupon(state.appliedDiscountCode);
+            const discountAmount = couponDiscountStars(codeObj, subtotal);
+            const pct = codeObj && codeObj.type !== "stars" ? Number(codeObj.value !== undefined ? codeObj.value : codeObj.discountPercent) || 0 : 0;
+            const finalStars = Math.max(0, subtotal - discountAmount);
+            if (dryRun) {
+              if (freeTotal > 0 || finalStars <= 0) { showToast("الدفع عبر PayPal متاح للمنتجات المدفوعة فقط (بدون منتجات مجانية)", "error"); return null; }
+              return { ok: true, finalStars: finalStars };
+            }
+
+            if (!pp) {
+if ((Number(state.currentUser.stars) || 0) < finalStars) {
+              const acx = activeCur();
+              if (acx) {
+                const need = finalStars - (Number(state.currentUser.stars) || 0);
+                state.ui.topAmt = Number((need * acx.perStar).toFixed(2));
+                showToast("رصيدك غير كافٍ، اشحن " + fmtMoney(need * acx.perStar) + " " + acx.code, "error");
+                openTopUpModal();
+                return;
+              }
+              showToast("رصيد نجومك غير كافٍ! اشحن رصيدك من تبويب حسابي ⭐", "error");
+              return;
+            }
+
+            let freeLeft = freeTotal, paidExtra = 0;
+            if (freeTotal > 0) {
+              const useFree = Math.min(freeBal(), freeTotal);
+              freeLeft = freeTotal - useFree;
+              if (freeLeft > 0 && (Number(state.currentUser.stars) || 0) - finalStars < freeLeft) {
+                showToast("رصيد النجوم المجانية غير كافٍ (" + freeTxt(freeBal()) + " متوفر، المطلوب " + freeTxt(freeTotal) + ")", "error");
+                return;
+              }
+              state.currentUser.freeStars = freeBal() - useFree;
+              paidExtra = freeLeft;
+            }
+            state.currentUser.stars = Number(state.currentUser.stars) - finalStars - paidExtra;
+            state.starsStats.used = (Number(state.starsStats.used) || 0) + finalStars;
+
+                        }
+
+            cartItems.forEach(function (ci) {
+              const prod = (state.products || []).find(function (p) {
+                return p.id === ci.productId;
+              });
+              if (prod && ci.plan === "ONCE") {
+                prod.stock = Math.max(0, (Number(prod.stock) || 0) - ci.qty);
+              }
+            });
+
+            const nowTs = Date.now();
+            cartItems.forEach(function (ci) {
+              ci.expiresTs = ci.plan === "ONCE" ? 0 : nowTs + (PLAN_DAYS[ci.plan] || 30) * 86400000 * ci.qty;
+            });
+            if (codeObj) {
+              state.usedCoupons = state.usedCoupons || [];
+              const ucode = String(codeObj.code).toUpperCase();
+              if (state.usedCoupons.indexOf(ucode) === -1) state.usedCoupons.push(ucode);
+            }
+
+            const orderId = "ORD-" + Math.floor(100000 + Math.random() * 900000);
+            const invoiceSeq = String(Date.now()).slice(-8);
+            const invoiceId = "LOLO-" + invoiceSeq;
+            const transactionId = pp ? String(pp.id) : "TXN-" + Math.floor(10000000 + Math.random() * 90000000);
+            const buyerTgId =
+              normalizeTelegramId(
+                state.currentUser.telegramId ||
+                  (state.telegramGate && state.telegramGate.enteredTelegramId) ||
+                  ""
+              ) || "غير محدد";
+
+            const createdOrder = {
+              id: orderId,
+              invoiceId: invoiceId,
+              transactionId: transactionId,
+              buyerName: state.currentUser.name || "عميل المتجر",
+              buyerTelegram: state.currentUser.telegram || state.telegramGate.enteredHandle || "@user",
+              buyerTelegramId: buyerTgId,
+              buyerEmail: buyerEmail,
+              deliveryAddress: deliveryAddress,
+              deliveryPhone: deliveryPhone,
+              deliveryDuration: state.storeSettings.deliveryDuration || "3-5 أيام",
+              items: cartItems,
+              totalStars: subtotal,
+              discountPercent: pct,
+              couponCode: codeObj ? String(codeObj.code).toUpperCase() : "",
+              discountStars: subtotal - finalStars,
+              finalStars: finalStars, freeStarsTotal: freeTotal, freeOnly: finalStars === 0 && freeTotal > 0,
+              currency: activeCur() ? activeCur().code : "", perStar: activeCur() ? activeCur().perStar : 0,
+              status: "مدفوعة",
+              paymentStatus: "ناجح",
+              paidVia: pp ? "PayPal" : "Stars",
+              paypalId: pp ? String(pp.id) : "",
+              paypalPayer: pp ? String(pp.payer || "") : "",
+              paypalAmount: pp ? String(pp.amount || "") : "",
+              createdAt: new Date().toLocaleString("ar-EG"),
+              createdTs: Date.now(),
+              hasTg: cartItems.some(function (ci) { return ci.tgFileId; }),
+              tgManual: true,
+              tgDelivered: false
+            };
+
+            state.orders.unshift(createdOrder);
+            try {
+              const bought = createdOrder.items.map(function (ci) { return ci.productId; });
+              state.currentUser.hiddenPurchases = hiddenPurchaseIds().filter(function (id) { return bought.indexOf(id) === -1; });
+            } catch (_) {}
+            state.cart = [];
+            state.appliedDiscountCode = "";
+            state.tasks.firstPurchaseDone = true;
+
+            saveState();
+            applyThemeColors();
+            showToast((pp ? "تم الدفع عبر PayPal وإصدار الفاتورة " : "تم الدفع بالنجوم وإصدار الفاتورة ") + invoiceId + (pp ? " ✅" : " ⭐"), "success");
+            renderCurrentView();
+            openSingleInvoiceModal(createdOrder);
+            if (createdOrder.hasTg) setTimeout(function () { tgChoiceModal(createdOrder.items.filter(function (ci) { return ci.tgFileId; }).map(function (ci) { return ci.productId; })); }, 700);
+        return { ok: true };
+      }
+
       function bindCartEvents() {
+        renderPayPalButtons();
         const edb = document.getElementById("editDeliveryBtn");
         if (edb) edb.addEventListener("click", openDeliveryInfoModal);
         document.querySelectorAll("[data-cart-inc]").forEach(function (btn) {
@@ -5223,154 +5446,7 @@
 
         const checkoutBtn = document.getElementById("checkoutStarsBtn");
         if (checkoutBtn) {
-          checkoutBtn.addEventListener("click", function () {
-            const cartItems = (state.cart || [])
-              .map(function (cItem) {
-                const prod = (state.products || []).find(function (p) {
-                  return p.id === cItem.productId;
-                });
-                if (!prod) return null;
-                return {
-                  productId: prod.id,
-                  name: prod.name + (cItem.size ? " — المقاس: " + cItem.size : ""),
-                  size: cItem.size || "",
-                  qty: Number(cItem.qty) || 1,
-                  priceStars: Number(prod.priceStars) || 0,
-                  free: prodIsFree(prod),
-                  plan: prod.plan && PLAN_DAYS[prod.plan] ? prod.plan : "ONCE",
-                  tgFileId: prod.tgFileId || "",
-                  tgKind: prod.tgKind || ""
-                };
-              })
-              .filter(Boolean);
-
-            if (cartItems.length === 0) return;
-
-            const buyerEmail = String(state.currentUser && state.currentUser.email || "").trim();
-            const deliveryAddress = String(state.currentUser.address || "").trim();
-            const deliveryPhone = String(state.currentUser.phone || "").trim();
-            if (!state.currentUser || !state.currentUser.loggedIn || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) {
-              showToast("يجب تسجيل الدخول وتسجيل بريد إلكتروني صحيح قبل الشراء", "error");
-              openEmailOtpModal();
-              return;
-            }
-            if (deliveryAddress.length < 10 || deliveryPhone.length < 6) {
-              showToast("سجّل عنوان التوصيل ورقم الهاتف أولاً", "error");
-              openDeliveryInfoModal();
-              return;
-            }
-
-            const subtotal = cartItems.reduce(function (s, i) {
-              return s + (i.free ? 0 : i.priceStars * i.qty);
-            }, 0);
-            const freeTotal = cartItems.reduce(function (s, i) {
-              return s + (i.free ? i.priceStars * i.qty : 0);
-            }, 0);
-            const codeObj = getUsableCoupon(state.appliedDiscountCode);
-            const discountAmount = couponDiscountStars(codeObj, subtotal);
-            const pct = codeObj && codeObj.type !== "stars" ? Number(codeObj.value !== undefined ? codeObj.value : codeObj.discountPercent) || 0 : 0;
-            const finalStars = Math.max(0, subtotal - discountAmount);
-
-            if ((Number(state.currentUser.stars) || 0) < finalStars) {
-              const acx = activeCur();
-              if (acx) {
-                const need = finalStars - (Number(state.currentUser.stars) || 0);
-                state.ui.topAmt = Number((need * acx.perStar).toFixed(2));
-                showToast("رصيدك غير كافٍ، اشحن " + fmtMoney(need * acx.perStar) + " " + acx.code, "error");
-                openTopUpModal();
-                return;
-              }
-              showToast("رصيد نجومك غير كافٍ! اشحن رصيدك من تبويب حسابي ⭐", "error");
-              return;
-            }
-
-            let freeLeft = freeTotal, paidExtra = 0;
-            if (freeTotal > 0) {
-              const useFree = Math.min(freeBal(), freeTotal);
-              freeLeft = freeTotal - useFree;
-              if (freeLeft > 0 && (Number(state.currentUser.stars) || 0) - finalStars < freeLeft) {
-                showToast("رصيد النجوم المجانية غير كافٍ (" + freeTxt(freeBal()) + " متوفر، المطلوب " + freeTxt(freeTotal) + ")", "error");
-                return;
-              }
-              state.currentUser.freeStars = freeBal() - useFree;
-              paidExtra = freeLeft;
-            }
-            state.currentUser.stars = Number(state.currentUser.stars) - finalStars - paidExtra;
-            state.starsStats.used = (Number(state.starsStats.used) || 0) + finalStars;
-
-            cartItems.forEach(function (ci) {
-              const prod = (state.products || []).find(function (p) {
-                return p.id === ci.productId;
-              });
-              if (prod && ci.plan === "ONCE") {
-                prod.stock = Math.max(0, (Number(prod.stock) || 0) - ci.qty);
-              }
-            });
-
-            const nowTs = Date.now();
-            cartItems.forEach(function (ci) {
-              ci.expiresTs = ci.plan === "ONCE" ? 0 : nowTs + (PLAN_DAYS[ci.plan] || 30) * 86400000 * ci.qty;
-            });
-            if (codeObj) {
-              state.usedCoupons = state.usedCoupons || [];
-              const ucode = String(codeObj.code).toUpperCase();
-              if (state.usedCoupons.indexOf(ucode) === -1) state.usedCoupons.push(ucode);
-            }
-
-            const orderId = "ORD-" + Math.floor(100000 + Math.random() * 900000);
-            const invoiceSeq = String(Date.now()).slice(-8);
-            const invoiceId = "LOLO-" + invoiceSeq;
-            const transactionId = "TXN-" + Math.floor(10000000 + Math.random() * 90000000);
-            const buyerTgId =
-              normalizeTelegramId(
-                state.currentUser.telegramId ||
-                  (state.telegramGate && state.telegramGate.enteredTelegramId) ||
-                  ""
-              ) || "غير محدد";
-
-            const createdOrder = {
-              id: orderId,
-              invoiceId: invoiceId,
-              transactionId: transactionId,
-              buyerName: state.currentUser.name || "عميل المتجر",
-              buyerTelegram: state.currentUser.telegram || state.telegramGate.enteredHandle || "@user",
-              buyerTelegramId: buyerTgId,
-              buyerEmail: buyerEmail,
-              deliveryAddress: deliveryAddress,
-              deliveryPhone: deliveryPhone,
-              deliveryDuration: state.storeSettings.deliveryDuration || "3-5 أيام",
-              items: cartItems,
-              totalStars: subtotal,
-              discountPercent: pct,
-              couponCode: codeObj ? String(codeObj.code).toUpperCase() : "",
-              discountStars: subtotal - finalStars,
-              finalStars: finalStars, freeStarsTotal: freeTotal, freeOnly: finalStars === 0 && freeTotal > 0,
-              currency: activeCur() ? activeCur().code : "", perStar: activeCur() ? activeCur().perStar : 0,
-              status: "مدفوعة",
-              paymentStatus: "ناجح",
-              createdAt: new Date().toLocaleString("ar-EG"),
-              createdTs: Date.now(),
-              hasTg: cartItems.some(function (ci) { return ci.tgFileId; }),
-              tgManual: true,
-              tgDelivered: false
-            };
-
-            state.orders.unshift(createdOrder);
-            try {
-              const bought = createdOrder.items.map(function (ci) { return ci.productId; });
-              state.currentUser.hiddenPurchases = hiddenPurchaseIds().filter(function (id) { return bought.indexOf(id) === -1; });
-            } catch (_) {}
-            state.cart = [];
-            state.appliedDiscountCode = "";
-            state.tasks.firstPurchaseDone = true;
-
-            saveState();
-            applyThemeColors();
-            showToast("تم الدفع بالنجوم وإصدار الفاتورة " + invoiceId + " ⭐", "success");
-            renderCurrentView();
-            openSingleInvoiceModal(createdOrder);
-            if (createdOrder.hasTg) setTimeout(function () { tgChoiceModal(createdOrder.items.filter(function (ci) { return ci.tgFileId; }).map(function (ci) { return ci.productId; })); }, 700);
-          });
+          checkoutBtn.addEventListener("click", function () { runCheckout(null, false); });
         }
       }
 
@@ -9319,6 +9395,7 @@
           body += '<label class="field-label" for="topAmt">المبلغ المراد شحنه (' + escapeHtml(a.code) + ')</label>' +
             '<input type="number" id="topAmt" class="input-field" min="1" inputmode="decimal" dir="ltr" value="' + (amt || "") + '" placeholder="مثال: ' + chips[2] + '" />' +
             '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + chips.map(function (v) { return '<button type="button" class="budget-chip" data-top-chip="' + v + '">' + fmtMoney(v) + " " + escapeHtml(a.code) + "</button>"; }).join("") + "</div>" +
+            (uiS().paypalAuto === true ? '<button type="button" class="btn btn-primary btn-block" id="ppPayBtn" style="margin-top:12px;background:#0070ba;">💳 ادفع بـ PayPal (تلقائي — يُضاف الرصيد فوراً)</button><div style="font-size:10px;color:var(--text-muted);margin-top:4px;text-align:center;">أو اختر طريقة دفع يدوية من الأسفل</div>' : "") +
             manualPayHtml(localToStars(amt), amt);
         }
         const hist = mine.slice(0, 5).map(function (t) {
@@ -9336,6 +9413,48 @@
         });
         try { cloudRefreshMyTopups(); } catch (_) {}
       }
+      function ppTgId() {
+        return normalizeTelegramId(state.currentUser.telegramId || (state.telegramGate && state.telegramGate.enteredTelegramId) || "");
+      }
+      function ppStartPay() {
+        const a = activeCur(); const amt = Number(state.ui.topAmt) || 0;
+        const eur = Math.round((amt / (a ? a.rate : 1)) * 100) / 100;
+        const tg = ppTgId();
+        if (!tg) { showToast("سجّل Telegram ID أولاً", "error"); return; }
+        if (!(eur >= 1)) { showToast("أقل مبلغ للدفع بـ PayPal حوالي 1 يورو", "error"); return; }
+        const btn = document.getElementById("ppPayBtn"); if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري فتح PayPal..."; }
+        fetch(workerBase() + "/paypal/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ telegramId: tg, eur: eur }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.ok && j.approveUrl) { try { localStorage.setItem("lolo_pp_pending", j.orderId); } catch (_) {} location.href = j.approveUrl; return; }
+            showToast(j && j.error === "disabled" ? "الدفع التلقائي لسا غير مفعّل من الإدارة" : "تعذّر فتح PayPal، جرّب لاحقاً", "error");
+            if (btn) { btn.disabled = false; btn.textContent = "💳 ادفع بـ PayPal"; }
+          })
+          .catch(function () { showToast("خطأ اتصال، جرّب مرة ثانية", "error"); if (btn) btn.disabled = false; });
+      }
+      function ppHandleReturn() {
+        try {
+          const q = new URLSearchParams(location.search);
+          if (!q.get("pp")) return;
+          const order = q.get("token") || (function () { try { return localStorage.getItem("lolo_pp_pending"); } catch (_) { return ""; } })();
+          try { history.replaceState(null, "", location.pathname); } catch (_) {}
+          if (q.get("pp") === "cancel") { showToast("تم إلغاء الدفع", "error"); return; }
+          if (!order) return;
+          showToast("⏳ جاري التأكد من دفعتك...", "success");
+          fetch(workerBase() + "/paypal/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order }) })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              if (j && j.ok) {
+                try { localStorage.removeItem("lolo_pp_pending"); } catch (_) {}
+                showToast("✅ تم الدفع! وصلك " + fmtMoney(j.eur) + " EUR في رصيدك", "success");
+                state.activeTab = (state.cart || []).length ? "cart" : state.activeTab;
+                renderCurrentView();
+              } else showToast("ما تأكد الدفع (" + ((j && (j.status || j.error)) || "؟") + ")", "error");
+            })
+            .catch(function () { showToast("خطأ اتصال أثناء التأكد من الدفع", "error"); });
+        } catch (_) {}
+      }
+      setTimeout(ppHandleReturn, 2500);
       document.addEventListener("change", function (e) {
         const t = e.target;
         if (t && t.id === "topAmt") { state.ui.topAmt = Math.max(0, Number(t.value) || 0); openTopUpModal(); }
@@ -9355,6 +9474,7 @@
           if (document.getElementById("topUpModalRoot")) openTopUpModal();
           return;
         }
+        if (t.closest("#ppPayBtn")) { ppStartPay(); return; }
         if ((el = t.closest("[data-top-chip]"))) { state.ui.topAmt = Number(el.getAttribute("data-top-chip")) || 0; openTopUpModal(); return; }
         if (t.closest("#paySendBtn")) {
           const c = myCountry(); const ac = activeCur();
@@ -9391,6 +9511,7 @@
           '<div style="font-size:11px;color:var(--text-muted);margin:4px 0;line-height:1.8;">أسعار المنتجات تكتبها باليورو، وتتحول تلقائياً لعملة كل زبون حسب سعر الصرف المكتوب لكل دولة (مثال: لو 1 يورو = 1.0776 دولار فـ 670 يورو = 722 دولار).</div>' +
           '<label class="field-label">قيمة النجمة الداخلية باليورو (الافتراضي 0.01)</label><input id="curStarBase" type="number" step="any" min="0.0001" class="input-field" dir="ltr" value="' + starBaseVal() + '" />' +
           '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin:8px 0;"><input type="checkbox" id="curAlways"' + (uiS().currencyAlways !== false ? " checked" : "") + ' /> إخفاء النجوم وعرض الأسعار بالعملة دائماً (يورو إذا ما اختار دولة)</label>' +
+          '<label style="font-size:12px;display:flex;gap:6px;align-items:center;margin:8px 0;"><input type="checkbox" id="curPaypalAuto"' + (uiS().paypalAuto === true ? " checked" : "") + ' /> 💳 تفعيل الدفع التلقائي بـ PayPal (فعّله بعد ما تضيف مفاتيح PayPal في Cloudflare)</label>' +
           '<button type="button" class="btn btn-primary btn-sm" id="curSaveBtn">💾 حفظ إعدادات العملة</button> ' +
           '<button type="button" class="btn btn-secondary btn-sm" id="curRecalcBtn">🔄 إعادة حساب أسعار كل المنتجات</button></div>' +
           '<strong style="font-size:14px;color:var(--admin-orange-bright);">🌍 الدول والعملات وطرق الدفع</strong>' +
@@ -9461,6 +9582,7 @@
           if (!(v > 0)) { showToast("قيمة غير صحيحة", "error"); return; }
           state.storeSettings.starBase = v;
           state.storeSettings.currencyAlways = document.getElementById("curAlways").checked;
+          state.storeSettings.paypalAuto = document.getElementById("curPaypalAuto").checked;
           saveState(); showToast("تم حفظ إعدادات العملة ✅", "success"); renderCurrentView();
         });
         on("curRecalcBtn", function () {
